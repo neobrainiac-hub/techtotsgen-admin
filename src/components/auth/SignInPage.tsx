@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import {
   adminContactEmail,
   isAllowedAdminEmail,
@@ -245,20 +245,6 @@ export function SignInPage({ onSignedIn }: SignInPageProps) {
           )}
           Sign in with Google
         </button>
-
-        <div className="mt-6 flex items-center justify-between border-t border-border-subtle pt-4 text-xs text-ink-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-primary" />
-            Protected by Supabase Auth &amp; RLS
-          </span>
-          <button
-            type="button"
-            onClick={() => setSetupOpen(true)}
-            className="font-medium text-primary hover:underline"
-          >
-            Setup guide
-          </button>
-        </div>
       </div>
 
       <p className="mt-6 text-center text-xs text-ink-muted">
