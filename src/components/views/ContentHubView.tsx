@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, Megaphone, PlayCircle, ShieldAlert, Trophy } from 'lucide-react';
+import { BookOpen, ChevronRight, Flame, Megaphone, PlayCircle, ShieldAlert, Trophy } from 'lucide-react';
 import type { NavSection } from '../../types/admin';
 
 interface ContentHubViewProps {
@@ -34,6 +34,12 @@ const HUB_ITEMS: Array<{
     title: 'Video Lessons',
     description: 'Upload, edit, and publish educational video lessons.',
     icon: PlayCircle,
+  },
+  {
+    id: 'trending',
+    title: 'Trending',
+    description: 'Publish featured highlights and topics shown in the main app.',
+    icon: Flame,
   },
   {
     id: 'posts',

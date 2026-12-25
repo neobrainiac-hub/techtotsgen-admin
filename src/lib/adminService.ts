@@ -17,6 +17,8 @@ import type {
   ResourceType,
   SupportTicketRecord,
   TicketStatus,
+  TrendingCategory,
+  TrendingRecord,
   UserRecord,
   UserStatus,
   VideoRecord,
@@ -659,6 +661,183 @@ export async function deleteAnnouncement(id: string, title: string, actorEmail?:
   const { error } = await client.from(SUPABASE_TABLES.announcements).delete().eq('id', id);
   if (error) throw toSupabaseError(error);
   await logActivity('Announcements', `Deleted announcement "${title}"`, actorEmail);
+}
+
+// ---------- Trending ----------
+const VALID_TRENDING_CATEGORIES: TrendingCategory[] = [
+  'Highlight',
+  'Challenge',
+  'Video',
+  'Event',
+  'Project',
+  'News',
+  'Topic',
+];
+
+function normalizeTrendingRow(row: Record<string, unknown>): TrendingRecord {
+  const rawCategory = typeof row.category === 'string' ? row.category.trim() : 'Highlight';
+  const matchedCategory = VALID_TRENDING_CATEGORIES.find(
+    (c) => c.toLowerCase() === rawCategory.toLowerCase()
+  );
+
+  const summaryCandidate = row.summary ?? row.description ?? row.message ?? row.content ?? row.body ?? '';
+  const mediaCandidate = row.media_url ?? row.image_url ?? row.banner_url ?? row.thumbnail_url ?? null;
+  const linkCandidate = row.link_url ?? row.url ?? row.action_url ?? null;
+  const rawStatus = String(row.status ?? '').trim().toLowerCase();
+  const isPublished =
+    rawStatus === 'published' ||
+    rawStatus === 'active' ||
+    rawStatus === 'live' ||
+    (rawStatus === '' && row.is_published !== false && row.published !== false);
+
+  return {
+    id: String(row.id ?? ''),
+    title: typeof row.title === 'string' && row.title.trim() ? row.title.trim() : 'Untitled trending item',
+    summary: typeof summaryCandidate === 'string' ? summaryCandidate : '',
+    category: matchedCategory ?? 'Highlight',
+    tag: typeof row.tag === 'string' && row.tag.trim() ? row.tag.trim() : null,
+    media_url: typeof mediaCandidate === 'string' && mediaCandidate.trim() ? mediaCandidate.trim() : null,
+    link_url: typeof linkCandidate === 'string' && linkCandidate.trim() ? linkCandidate.trim() : null,
+    priority: Number.isFinite(Number(row.priority)) ? Number(row.priority) : 0,
+    status: isPublished ? 'published' : 'draft',
+    published_at: typeof row.published_at === 'string' ? row.published_at : null,
+    created_at: typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
+    updated_at: typeof row.updated_at === 'string' ? row.updated_at : undefined,
+  };
+}
+
+export async function fetchTrendingItems(): Promise<TrendingRecord[]> {
+  const client = requireSupabase();
+  let { data, error } = await client
+    .from(SUPABASE_TABLES.trending)
+    .select('*')
+    .order('priority', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (
+    error &&
+    (error.code === '42703' || (error.message ?? '').toLowerCase().includes('priority'))
+  ) {
+    const fallback = await client
+      .from(SUPABASE_TABLES.trending)
+      .select('*')
+      .order('created_at', { ascending: false });
+    data = fallback.data;
+    error = fallback.error;
+  }
+
+  if (error) {
+    throw toSupabaseError(error, `Could not load "${SUPABASE_TABLES.trending}"`);
+  }
+
+  return ((data ?? []) as Array<Record<string, unknown>>)
+    .map(normalizeTrendingRow)
+    .sort((a, b) => {
+      if (b.priority !== a.priority) return b.priority - a.priority;
+      return b.created_at.localeCompare(a.created_at);
+    });
+}
+
+export interface TrendingInput {
+  title: string;
+  summary: string;
+  category: TrendingCategory;
+  tag?: string | null;
+  media_url?: string | null;
+  link_url?: string | null;
+  priority: number;
+  status: ContentStatus;
+}
+
+export async function saveTrendingItem(
+  input: TrendingInput,
+  id?: string,
+  actorEmail?: string | null
+): Promise<TrendingRecord> {
+  const client = requireSupabase();
+  const title = sanitizeText(input.title, 160);
+  const summary = sanitizeText(input.summary, 2000);
+  if (!title || !summary) {
+    throw new Error('Trending title and summary are required.');
+  }
+
+  const rawTag = sanitizeText(input.tag, 48).replace(/\s+/g, '');
+  const normalizedTag = rawTag ? (rawTag.startsWith('#') ? rawTag : `#${rawTag}`) : null;
+  const priority = Number.isFinite(Number(input.priority))
+    ? Math.max(0, Math.min(999, Math.round(Number(input.priority))))
+    : 0;
+
+  const payload = {
+    title,
+    summary,
+    category: input.category,
+    tag: normalizedTag,
+    media_url: normalizeUrlOrNull(input.media_url),
+    link_url: normalizeUrlOrNull(input.link_url),
+    priority,
+    status: input.status,
+    published_at: input.status === 'published' ? new Date().toISOString() : null,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (id) {
+    const { data, error } = await client
+      .from(SUPABASE_TABLES.trending)
+      .update(payload)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.trending}"`);
+    await logActivity(
+      'Trending',
+      `${payload.status === 'published' ? 'Published' : 'Updated'} trending "${payload.title}"`,
+      actorEmail
+    );
+    return normalizeTrendingRow(data as Record<string, unknown>);
+  }
+
+  const { data, error } = await client
+    .from(SUPABASE_TABLES.trending)
+    .insert(payload)
+    .select()
+    .single();
+  if (error) throw toSupabaseError(error, `Could not save to "${SUPABASE_TABLES.trending}"`);
+  await logActivity(
+    'Trending',
+    `${payload.status === 'published' ? 'Published' : 'Saved draft'} trending "${payload.title}"`,
+    actorEmail
+  );
+  return normalizeTrendingRow(data as Record<string, unknown>);
+}
+
+export async function updateTrendingStatus(
+  id: string,
+  title: string,
+  status: ContentStatus,
+  actorEmail?: string | null
+) {
+  const client = requireSupabase();
+  const { error } = await client
+    .from(SUPABASE_TABLES.trending)
+    .update({
+      status,
+      published_at: status === 'published' ? new Date().toISOString() : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id);
+  if (error) throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.trending}"`);
+  await logActivity(
+    'Trending',
+    `${status === 'published' ? 'Published' : 'Unpublished'} trending "${title}"`,
+    actorEmail
+  );
+}
+
+export async function deleteTrendingItem(id: string, title: string, actorEmail?: string | null) {
+  const client = requireSupabase();
+  const { error } = await client.from(SUPABASE_TABLES.trending).delete().eq('id', id);
+  if (error) throw toSupabaseError(error, `Could not delete from "${SUPABASE_TABLES.trending}"`);
+  await logActivity('Trending', `Deleted trending "${title}"`, actorEmail);
 }
 
 // ---------- Notifications ----------

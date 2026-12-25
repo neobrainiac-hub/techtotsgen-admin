@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 const DEFAULT_STAGES = [
-  'Checking session credentials',
+  'Checking your session',
   'Verifying administrator access',
   'Preparing your workspace',
 ];
@@ -30,146 +30,76 @@ export function AdminLoadingScreen({ message }: AdminLoadingScreenProps) {
       aria-busy="true"
       className="ttg-glass-backdrop relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-6 py-12 select-none"
     >
-      {/* Subtle architectural drafting grid fading gracefully to the edges */}
-      <div className="ttg-drafting-grid pointer-events-none fixed inset-0" aria-hidden="true" />
-
-      {/* Crisp corner registration brackets */}
-      <div className="pointer-events-none fixed inset-6 hidden sm:block" aria-hidden="true">
-        <span className="absolute top-0 left-0 h-5 w-5 border-t border-l border-border" />
-        <span className="absolute top-0 right-0 h-5 w-5 border-t border-r border-border" />
-        <span className="absolute bottom-0 left-0 h-5 w-5 border-b border-l border-border" />
-        <span className="absolute right-0 bottom-0 h-5 w-5 border-r border-b border-border" />
+      {/* Slow, ambient drifting aurora pools in the TechTots logo blue */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+      >
+        <div className="ttg-aurora-one absolute top-1/2 left-1/2 h-[420px] w-[420px] -translate-x-[62%] -translate-y-[58%] rounded-full bg-primary-container/28 blur-[90px] dark:bg-primary-container/20" />
+        <div className="ttg-aurora-two absolute top-1/2 left-1/2 h-[360px] w-[360px] -translate-x-[30%] -translate-y-[36%] rounded-full bg-primary/16 blur-[84px] dark:bg-primary/24" />
       </div>
 
-      {/* Main centered emblem & copy */}
+      {/* Centered sculptural glass emblem stage */}
       <div className="relative z-10 flex flex-col items-center">
-        {/* Concentric precision emblem */}
-        <div className="relative flex h-44 w-44 items-center justify-center">
-          {/* Luminous logo-blue ambient halo */}
+        <div className="relative flex h-40 w-40 items-center justify-center">
+          {/* Outer whisper-thin glass atmosphere ring */}
           <div
             aria-hidden="true"
-            className="ttg-halo-breathe absolute inset-3 rounded-full bg-primary-container/25 blur-2xl"
+            className="absolute inset-0 rounded-full border border-white/55 bg-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-sm dark:border-primary-container/15 dark:bg-white/[0.02] dark:shadow-[inset_0_1px_0_rgba(190,232,252,0.08)]"
           />
 
-          {/* Precision SVG orbital rings */}
-          <svg
-            viewBox="0 0 180 180"
-            className="absolute inset-0 h-full w-full"
-            fill="none"
+          {/* Silky conic liquid-light orbital sweep */}
+          <div
             aria-hidden="true"
-          >
-            {/* Outer calibrated ring */}
-            <g className="ttg-orbit-outer">
-              <circle
-                cx="90"
-                cy="90"
-                r="82"
-                stroke="var(--ttg-border)"
-                strokeWidth="1"
-                strokeDasharray="2 7"
-                strokeLinecap="round"
-              />
-              <circle cx="90" cy="8" r="2" fill="var(--ttg-primary)" fillOpacity="0.55" />
-              <circle cx="90" cy="172" r="2" fill="var(--ttg-primary)" fillOpacity="0.3" />
-            </g>
+            className="ttg-conic-sweep absolute inset-1.5 rounded-full"
+          />
 
-            {/* Middle counter-rotating cobalt arcs */}
-            <g className="ttg-orbit-mid">
-              <circle
-                cx="90"
-                cy="90"
-                r="68"
-                stroke="var(--ttg-border-subtle)"
-                strokeWidth="1"
-              />
-              <circle
-                cx="90"
-                cy="90"
-                r="68"
-                stroke="var(--ttg-primary)"
-                strokeWidth="2.2"
-                strokeDasharray="68 145"
-                strokeLinecap="round"
-              />
-              <circle
-                cx="90"
-                cy="90"
-                r="68"
-                stroke="var(--ttg-primary-container)"
-                strokeWidth="1.5"
-                strokeDasharray="24 189"
-                strokeDashoffset="-120"
-                strokeLinecap="round"
-                strokeOpacity="0.7"
-              />
-            </g>
+          {/* Inner soft luminous halo */}
+          <div
+            aria-hidden="true"
+            className="ttg-halo-breathe absolute inset-7 rounded-full bg-primary-container/25 blur-xl"
+          />
 
-            {/* Inner precision track + orbiting node */}
-            <g className="ttg-orbit-inner">
-              <circle
-                cx="90"
-                cy="90"
-                r="52"
-                stroke="var(--ttg-surface-high)"
-                strokeWidth="1"
-              />
-              <line x1="90" y1="35" x2="90" y2="41" stroke="var(--ttg-border)" strokeWidth="1" />
-              <line x1="90" y1="139" x2="90" y2="145" stroke="var(--ttg-border)" strokeWidth="1" />
-              <circle cx="142" cy="90" r="3" fill="var(--ttg-primary)" />
-              <circle cx="142" cy="90" r="5.5" stroke="var(--ttg-primary)" strokeOpacity="0.25" strokeWidth="1" />
-            </g>
-          </svg>
-
-          {/* Elevated frosted glass bezel + TechTots brand mark */}
-          <div className="ttg-glass-panel relative flex h-[80px] w-[80px] items-center justify-center rounded-[22px] border">
-            <div className="relative h-[64px] w-[64px] overflow-hidden rounded-[16px] shadow-inner">
+          {/* Elevated frosted glass bezel framing the TechTots logo */}
+          <div className="ttg-glass-panel ttg-emblem-float relative flex h-[92px] w-[92px] items-center justify-center rounded-[28px] border border-white/80 shadow-[0_24px_48px_-14px_rgba(2,127,194,0.34),0_8px_20px_-8px_rgba(3,44,74,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] dark:border-primary-container/30 dark:shadow-[0_24px_56px_-12px_rgba(2,127,194,0.45),0_8px_24px_-8px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(210,238,255,0.22)]">
+            <div className="relative h-[74px] w-[74px] overflow-hidden rounded-[20px] ring-1 ring-black/5 dark:ring-white/10">
               <img
                 src="/assets/aistudio/IMG-20250823-WA0025_1c4c4090.jpg"
                 alt="TechTotsGen"
                 className="h-full w-full object-cover"
               />
-              {/* Silky diagonal light sheen */}
+              {/* Gliding glass specular sheen */}
               <span
                 aria-hidden="true"
-                className="ttg-logo-sheen pointer-events-none absolute inset-y-0 left-0 w-7 bg-white/35 blur-[2px]"
+                className="ttg-logo-sheen pointer-events-none absolute inset-y-0 left-0 w-9 bg-white/40 blur-[3px]"
               />
             </div>
           </div>
         </div>
 
-        {/* Wordmark lockup */}
-        <div className="mt-6 flex items-center gap-2.5">
-          <span className="font-display text-2xl font-bold tracking-tight text-ink">
-            TechTotsGen
-          </span>
-          <span className="rounded-md border border-border-subtle bg-primary-soft px-2 py-0.5 text-[11px] font-semibold tracking-wide text-primary uppercase">
-            Admin
-          </span>
-        </div>
+        {/* Clean, balanced wordmark */}
+        <h1 className="mt-8 font-display text-[28px] font-bold tracking-[-0.03em] text-ink">
+          TechTotsGen
+        </h1>
 
-        {/* Stage caption */}
-        <div className="mt-2.5 flex h-5 items-center justify-center overflow-hidden">
+        {/* Calm cross-fading stage caption */}
+        <div className="mt-2 flex h-5 items-center justify-center overflow-hidden">
           <p
             key={message ? 'custom' : stageIndex}
-            className={`${message ? '' : 'ttg-step-text'} text-sm font-medium text-ink-muted`}
+            className={`${message ? '' : 'ttg-step-text'} text-[13px] font-medium tracking-[-0.005em] text-ink-muted`}
           >
             {activeCaption}
           </p>
         </div>
 
-        {/* Razor-thin indeterminate progress rail */}
+        {/* Ultra-sleek 2px liquid filament progress rail */}
         <div
           aria-hidden="true"
-          className="relative mt-6 h-[3px] w-56 overflow-hidden rounded-full bg-surface-mid sm:w-64"
+          className="relative mt-7 h-[2.5px] w-48 overflow-hidden rounded-full bg-primary-container/18 dark:bg-white/10 sm:w-56"
         >
-          <div className="ttg-progress-runner absolute inset-y-0 left-0 w-2/5 rounded-full bg-gradient-to-r from-primary/20 via-primary to-primary-container" />
+          <div className="ttg-progress-runner absolute inset-y-0 left-0 w-2/5 rounded-full bg-gradient-to-r from-transparent via-primary-container to-primary shadow-[0_0_10px_rgba(94,182,229,0.7)]" />
         </div>
       </div>
-
-      {/* Subtle architectural footer label */}
-      <p className="pointer-events-none fixed bottom-7 z-10 font-mono text-[11px] font-medium tracking-[0.18em] text-ink-subtle/75 uppercase">
-        TechTotsGen · Admin Workspace
-      </p>
     </div>
   );
 }

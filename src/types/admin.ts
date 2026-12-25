@@ -6,6 +6,7 @@ export type NavSection =
   | 'resources'
   | 'events'
   | 'announcements'
+  | 'trending'
   | 'posts'
   | 'notifications'
   | 'support'
@@ -34,6 +35,14 @@ export type TicketStatus = 'open' | 'in_progress' | 'resolved';
 export type UserStatus = 'active' | 'pending' | 'suspended';
 export type PlatformRole = 'user' | 'moderator' | 'admin';
 export type PostStatus = 'published' | 'restricted' | 'flagged' | 'hidden' | 'removed' | 'draft';
+export type TrendingCategory =
+  | 'Highlight'
+  | 'Challenge'
+  | 'Video'
+  | 'Event'
+  | 'Project'
+  | 'News'
+  | 'Topic';
 
 export interface AdminProfile {
   id: string;
@@ -111,6 +120,21 @@ export interface AnnouncementRecord {
   title: string;
   message: string;
   audience: AudienceType;
+  status: ContentStatus;
+  published_at: string | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface TrendingRecord {
+  id: string;
+  title: string;
+  summary: string;
+  category: TrendingCategory;
+  tag: string | null;
+  media_url: string | null;
+  link_url: string | null;
+  priority: number;
   status: ContentStatus;
   published_at: string | null;
   created_at: string;

@@ -20,6 +20,7 @@ import { PostsView } from './components/views/PostsView';
 import { ResourcesView } from './components/views/ResourcesView';
 import { SettingsView } from './components/views/SettingsView';
 import { SupportCentreView } from './components/views/SupportCentreView';
+import { TrendingView } from './components/views/TrendingView';
 import { UsersView } from './components/views/UsersView';
 import { fetchOpenTicketCount, fetchUnreadNotificationCount } from './lib/adminService';
 import {
@@ -318,6 +319,9 @@ export default function App() {
             )}
             {activeSection === 'announcements' && (
               <AnnouncementsView admin={admin} onNotify={notify} />
+            )}
+            {activeSection === 'trending' && (
+              <TrendingView admin={admin} onNotify={notify} />
             )}
             {activeSection === 'posts' && (
               <PostsView admin={admin} onNotify={notify} />

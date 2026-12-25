@@ -475,6 +475,65 @@ thead.bg-canvas,
   animation: ttg-view-in 180ms ease-out;
 }
 
+@keyframes ttg-aurora-drift-a {
+  0%, 100% {
+    transform: translate(-62%, -58%) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(-54%, -50%) scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes ttg-aurora-drift-b {
+  0%, 100% {
+    transform: translate(-30%, -36%) scale(1.06);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate(-40%, -44%) scale(0.95);
+    opacity: 0.96;
+  }
+}
+
+@keyframes ttg-float-soft {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.ttg-aurora-one {
+  animation: ttg-aurora-drift-a 9s ease-in-out infinite;
+}
+
+.ttg-aurora-two {
+  animation: ttg-aurora-drift-b 11s ease-in-out infinite;
+}
+
+.ttg-emblem-float {
+  animation: ttg-float-soft 4.6s ease-in-out infinite;
+}
+
+/* Silky masked conic-gradient arc sweeping around the frosted emblem */
+.ttg-conic-sweep {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 230deg,
+    rgba(94, 182, 229, 0.25) 280deg,
+    var(--ttg-primary-container) 338deg,
+    var(--ttg-primary) 354deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.25px), #000 calc(100% - 1.75px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.25px), #000 calc(100% - 1.75px));
+  animation: ttg-spin-cw 2.6s cubic-bezier(0.42, 0.08, 0.58, 0.92) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ttg-orbit-outer,
   .ttg-orbit-mid,
@@ -483,7 +542,11 @@ thead.bg-canvas,
   .ttg-progress-runner,
   .ttg-halo-breathe,
   .ttg-step-text,
-  .ttg-view-enter {
+  .ttg-view-enter,
+  .ttg-aurora-one,
+  .ttg-aurora-two,
+  .ttg-emblem-float,
+  .ttg-conic-sweep {
     animation: none;
   }
 }

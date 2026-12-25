@@ -14,6 +14,7 @@ const CONTENT_SECTIONS: NavSection[] = [
   'challenges',
   'resources',
   'announcements',
+  'trending',
   'posts',
 ];
 

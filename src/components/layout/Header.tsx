@@ -18,6 +18,7 @@ const PARENT_HUB_MAP: Partial<Record<NavSection, NavSection>> = {
   challenges: 'content-hub',
   resources: 'content-hub',
   announcements: 'content-hub',
+  trending: 'content-hub',
   posts: 'content-hub',
   notifications: 'more',
   support: 'more',

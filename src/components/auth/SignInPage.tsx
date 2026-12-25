@@ -249,7 +249,7 @@ export function SignInPage({ onSignedIn }: SignInPageProps) {
 
       <p className="mt-6 text-center text-xs text-ink-muted">
         Need administrator access? Contact{' '}
-        <span className="font-medium text-ink">{adminContactEmail}</span>
+        <span className="font-medium text-ink">Neobrainiac</span>
       </p>
 
       <Modal
