@@ -1,0 +1,324 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TechTotsGen Admin — Sign In</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@500&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#004AC6',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2563EB',
+        'light-on-primary-container': '#EEEFFF',
+        'light-secondary': '#495C95',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ACBFFF',
+        'light-on-secondary-container': '#394C84',
+        'light-tertiary': '#943700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BC4800',
+        'light-on-tertiary-container': '#FFEDE6',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#95F8A7',
+        'light-on-success-container': '#00210A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDBCA',
+        'light-on-warning-container': '#331200',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#151C27',
+        'light-surface': '#F9F9FF',
+        'light-surface-dim': '#D3DAEA',
+        'light-surface-bright': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0F3FF',
+        'light-surface-container': '#E7EEFE',
+        'light-surface-container-high': '#E2E8F8',
+        'light-surface-container-highest': '#DCE2F3',
+        'light-on-surface': '#151C27',
+        'light-surface-variant': '#DFE1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#737686',
+        'light-outline-variant': '#C3C6D7',
+        'light-inverse-surface': '#2A313D',
+        'light-inverse-on-surface': '#EBF1FF',
+        'light-inverse-primary': '#B4C5FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#B4C5FF',
+        'dark-on-primary': '#002A78',
+        'dark-primary-container': '#2563EB',
+        'dark-on-primary-container': '#EEEFFF',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#182D63',
+        'dark-secondary-container': '#33467E',
+        'dark-on-secondary-container': '#A4B6F5',
+        'dark-tertiary': '#FFB596',
+        'dark-on-tertiary': '#581E00',
+        'dark-tertiary-container': '#BC4800',
+        'dark-on-tertiary-container': '#FFEDE6',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-success': '#79DB8D',
+        'dark-on-success': '#003916',
+        'dark-success-container': '#005323',
+        'dark-on-success-container': '#95F8A7',
+        'dark-warning': '#FFB68E',
+        'dark-on-warning': '#532200',
+        'dark-warning-container': '#763300',
+        'dark-on-warning-container': '#FFDBCA',
+        'dark-background': '#0C141F',
+        'dark-on-background': '#DCE2F3',
+        'dark-surface': '#0C141F',
+        'dark-surface-dim': '#0C141F',
+        'dark-surface-bright': '#323946',
+        'dark-surface-container-lowest': '#070E19',
+        'dark-surface-container-low': '#151C27',
+        'dark-surface-container': '#19202B',
+        'dark-surface-container-high': '#232A36',
+        'dark-surface-container-highest': '#2E3541',
+        'dark-on-surface': '#DCE2F3',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C3C6D7',
+        'dark-outline': '#8D90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#DCE2F3',
+        'dark-inverse-on-surface': '#2A313D',
+        'dark-inverse-primary': '#0053DB',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <style>
+    [hidden] { display: none !important; }
+    dialog::backdrop { background: rgba(21, 28, 39, 0.45); }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[1024px] flex flex-col justify-between px-6 py-10" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="w-full max-w-[420px] mx-auto my-auto">
+    <!-- Brand Header -->
+    <div class="flex items-center justify-center gap-3 mb-8">
+      <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center font-headline font-bold text-lg shadow-sm">
+        T
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="font-headline text-headline-md text-light-on-surface tracking-tight">TechTotsGen</span>
+        <span class="bg-light-surface-container-low text-light-primary text-label-sm font-medium px-2.5 py-0.5 rounded-full border border-light-outline-variant/50">Admin</span>
+      </div>
+    </div>
+
+    <!-- Sign In Card -->
+    <main class="bg-light-surface-container-lowest border border-light-outline-variant/70 rounded-xl shadow-sm p-8">
+      <div class="mb-6">
+        <h1 class="font-headline text-headline-md text-light-on-surface mb-1.5">Sign in to Admin</h1>
+        <p class="text-body-md text-light-on-surface-variant">Enter your administrator credentials to manage the TechTotsGen platform.</p>
+      </div>
+
+      <!-- Status Banner -->
+      <div id="auth-status" hidden class="mb-5 rounded-lg px-3.5 py-2.5 text-body-sm flex items-start gap-2.5 border"></div>
+
+      <form id="signin-form" class="space-y-4" novalidate>
+        <div>
+          <label for="email" class="block text-label-lg font-medium text-light-on-surface mb-1.5">Work email</label>
+          <input id="email" name="email" type="email" autocomplete="email" value="elena.vance@techtotsgen.edu" placeholder="name@techtotsgen.edu" required class="w-full h-10 px-3.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-primary/20 focus:border-light-primary transition">
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="password" class="block text-label-lg font-medium text-light-on-surface">Password</label>
+            <button type="button" id="forgot-btn" class="text-label-md font-medium text-light-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
+              Forgot password?
+            </button>
+          </div>
+          <div class="relative">
+            <input id="password" name="password" type="password" autocomplete="current-password" value="••••••••••••" placeholder="Enter your password" required class="w-full h-10 pl-3.5 pr-10 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-light-primary/20 focus:border-light-primary transition">
+            <button type="button" id="toggle-password" aria-label="Show password" class="absolute inset-y-0 right-0 px-3 flex items-center text-light-on-surface-variant hover:text-light-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-r-md">
+              <span id="toggle-icon" class="material-symbols-outlined text-[20px]">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" checked class="w-4 h-4 rounded border-light-outline-variant text-light-primary focus:ring-light-primary/25">
+            <span class="text-body-sm text-light-on-surface-variant">Keep me signed in for 14 days</span>
+          </label>
+        </div>
+
+        <button type="submit" id="submit-btn" class="w-full h-10 mt-2 rounded-md bg-light-primary text-light-on-primary text-label-lg font-medium hover:bg-light-primary-container focus:outline-none focus:ring-2 focus:ring-light-primary/30 transition flex items-center justify-center gap-2">
+          <span>Sign in</span>
+          <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-light-outline-variant/50 flex items-center justify-between text-body-sm text-light-on-surface-variant">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px] text-light-primary">verified_user</span>
+          SSO &amp; 2FA protected
+        </span>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant">v2.4</span>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <p class="text-center text-body-sm text-light-on-surface-variant mt-6">
+      Need admin access? Contact <span class="text-light-on-surface font-medium">security@techtotsgen.edu</span>
+    </p>
+  </div>
+
+  <!-- Forgot Password Dialog -->
+  <dialog id="forgot-dialog" class="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-0 w-full max-w-[400px] shadow-lg">
+    <div class="p-6">
+      <div class="flex items-start justify-between gap-4 mb-3">
+        <div>
+          <h2 class="font-headline text-headline-sm text-light-on-surface">Reset admin password</h2>
+          <p class="text-body-sm text-light-on-surface-variant mt-1">We will send a one-time reset link to your verified admin email.</p>
+        </div>
+        <button type="button" id="close-forgot" aria-label="Close dialog" class="text-light-on-surface-variant hover:text-light-on-surface p-1 rounded-md">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <form id="forgot-form" class="space-y-4 mt-4">
+        <div>
+          <label for="reset-email" class="block text-label-lg font-medium text-light-on-surface mb-1.5">Admin email</label>
+          <input id="reset-email" type="email" required value="elena.vance@techtotsgen.edu" class="w-full h-10 px-3.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary/20 focus:border-light-primary">
+        </div>
+        <div id="reset-feedback" hidden class="rounded-lg bg-light-success-container text-light-on-success-container px-3.5 py-2.5 text-body-sm">
+          Reset link sent. Check your inbox within 5 minutes.
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancel-forgot" class="h-9 px-4 rounded-md border border-light-outline-variant text-label-lg font-medium text-light-on-surface hover:bg-light-surface-container-low">
+            Cancel
+          </button>
+          <button type="submit" class="h-9 px-4 rounded-md bg-light-primary text-light-on-primary text-label-lg font-medium hover:bg-light-primary-container">
+            Send reset link
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    const passwordInput = document.getElementById('password');
+    const toggleBtn = document.getElementById('toggle-password');
+    const toggleIcon = document.getElementById('toggle-icon');
+    toggleBtn.addEventListener('click', () => {
+      const isHidden = passwordInput.type === 'password';
+      passwordInput.type = isHidden ? 'text' : 'password';
+      toggleIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+      toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+    });
+
+    const form = document.getElementById('signin-form');
+    const statusBanner = document.getElementById('auth-status');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const pass = passwordInput.value.trim();
+      statusBanner.hidden = false;
+      if (!email || !pass) {
+        statusBanner.className = 'mb-5 rounded-lg px-3.5 py-2.5 text-body-sm flex items-start gap-2.5 border bg-light-error-container text-light-on-error-container border-light-error/20';
+        statusBanner.innerHTML = '<span class="material-symbols-outlined text-[18px] shrink-0">error</span><span>Please enter both your work email and password.</span>';
+        return;
+      }
+      statusBanner.className = 'mb-5 rounded-lg px-3.5 py-2.5 text-body-sm flex items-start gap-2.5 border bg-light-success-container text-light-on-success-container border-light-success/20';
+      statusBanner.innerHTML = '<span class="material-symbols-outlined text-[18px] shrink-0">check_circle</span><span>Credentials verified. Redirecting to TechTotsGen Admin Overview...</span>';
+    });
+
+    const forgotDialog = document.getElementById('forgot-dialog');
+    const forgotBtn = document.getElementById('forgot-btn');
+    const closeForgot = document.getElementById('close-forgot');
+    const cancelForgot = document.getElementById('cancel-forgot');
+    const forgotForm = document.getElementById('forgot-form');
+    const resetFeedback = document.getElementById('reset-feedback');
+
+    forgotBtn.addEventListener('click', () => {
+      resetFeedback.hidden = true;
+      forgotDialog.showModal();
+    });
+    closeForgot.addEventListener('click', () => forgotDialog.close());
+    cancelForgot.addEventListener('click', () => forgotDialog.close());
+    forgotForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      resetFeedback.hidden = false;
+    });
+  </script>
+
+
+</body></html>

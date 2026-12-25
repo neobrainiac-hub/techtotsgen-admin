@@ -1,0 +1,471 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Content Management — TechTotsGen Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#004AC6',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2563EB',
+        'light-on-primary-container': '#EEEFFF',
+        'light-secondary': '#495C95',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#ACBFFF',
+        'light-on-secondary-container': '#394C84',
+        'light-tertiary': '#943700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BC4800',
+        'light-on-tertiary-container': '#FFEDE6',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#95F8A7',
+        'light-on-success-container': '#00210A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDBCA',
+        'light-on-warning-container': '#331200',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#151C27',
+        'light-surface': '#F9F9FF',
+        'light-surface-dim': '#D3DAEA',
+        'light-surface-bright': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0F3FF',
+        'light-surface-container': '#E7EEFE',
+        'light-surface-container-high': '#E2E8F8',
+        'light-surface-container-highest': '#DCE2F3',
+        'light-on-surface': '#151C27',
+        'light-surface-variant': '#DFE1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#737686',
+        'light-outline-variant': '#C3C6D7',
+        'light-inverse-surface': '#2A313D',
+        'light-inverse-on-surface': '#EBF1FF',
+        'light-inverse-primary': '#B4C5FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#B4C5FF',
+        'dark-on-primary': '#002A78',
+        'dark-primary-container': '#2563EB',
+        'dark-on-primary-container': '#EEEFFF',
+        'dark-secondary': '#B4C5FF',
+        'dark-on-secondary': '#182D63',
+        'dark-secondary-container': '#33467E',
+        'dark-on-secondary-container': '#A4B6F5',
+        'dark-tertiary': '#FFB596',
+        'dark-on-tertiary': '#581E00',
+        'dark-tertiary-container': '#BC4800',
+        'dark-on-tertiary-container': '#FFEDE6',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-success': '#79DB8D',
+        'dark-on-success': '#003916',
+        'dark-success-container': '#005323',
+        'dark-on-success-container': '#95F8A7',
+        'dark-warning': '#FFB68E',
+        'dark-on-warning': '#532200',
+        'dark-warning-container': '#763300',
+        'dark-on-warning-container': '#FFDBCA',
+        'dark-background': '#0C141F',
+        'dark-on-background': '#DCE2F3',
+        'dark-surface': '#0C141F',
+        'dark-surface-dim': '#0C141F',
+        'dark-surface-bright': '#323946',
+        'dark-surface-container-lowest': '#070E19',
+        'dark-surface-container-low': '#151C27',
+        'dark-surface-container': '#19202B',
+        'dark-surface-container-high': '#232A36',
+        'dark-surface-container-highest': '#2E3541',
+        'dark-on-surface': '#DCE2F3',
+        'dark-surface-variant': '#434655',
+        'dark-on-surface-variant': '#C3C6D7',
+        'dark-outline': '#8D90A0',
+        'dark-outline-variant': '#434655',
+        'dark-inverse-surface': '#DCE2F3',
+        'dark-inverse-on-surface': '#2A313D',
+        'dark-inverse-primary': '#0053DB',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    dialog::backdrop { background: rgba(21, 28, 39, 0.45); }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Fixed Left Sidebar -->
+    <aside class="w-60 shrink-0 bg-light-surface-container-lowest border-r border-light-outline-variant min-h-[1024px] hidden lg:flex flex-col justify-between sticky top-0 self-start" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="h-16 px-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+          <a href="../overview/Overview.html" class="flex items-center gap-gutter-sm">
+            <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-title-sm">T</span>
+            <span class="font-headline text-headline-sm text-light-on-surface">TechTotsGen</span>
+          </a>
+          <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-primary font-body text-label-sm">Admin</span>
+        </div>
+        <nav aria-label="Primary" class="p-gutter-sm flex flex-col gap-1">
+          <a href="../overview/Overview.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span>Overview</span>
+          </a>
+          <a href="../content/ContentManagement.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2 rounded bg-light-surface-container-low text-light-primary font-body text-label-lg">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_circle</span>
+            <span>Content</span>
+          </a>
+          <a href="../challenges/Challenges.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">emoji_events</span>
+            <span>Challenges</span>
+          </a>
+          <a href="../learning-resources/LearningResources.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu_book</span>
+            <span>Learning Resources</span>
+          </a>
+          <a href="../events/Events.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">event</span>
+            <span>Events</span>
+          </a>
+          <a href="../announcements/Announcements.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">campaign</span>
+            <span>Announcements</span>
+          </a>
+          <a href="../notifications/Notifications.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+            <span>Notifications</span>
+          </a>
+          <a href="../support-centre/SupportCentre.html" class="flex items-center justify-between gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">support_agent</span>
+              <span>Support Centre</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-light-surface-container text-light-primary font-body text-label-sm tabular-nums">4</span>
+          </a>
+          <a href="../users/Users.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">group</span>
+            <span>Users</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+      <div class="p-gutter-md border-t border-light-outline-variant">
+        <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm p-2 rounded hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <img src="images/image_1.png" alt="Elena Vance" class="w-9 h-9 rounded-full object-cover border border-light-outline-variant shrink-0">
+          <div class="min-w-0">
+            <p class="font-body text-title-sm text-light-on-surface truncate">Elena Vance</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant truncate">Platform Admin</p>
+          </div>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <header class="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" onclick="document.getElementById(&#39;mobile-nav-drawer&#39;).showModal()" aria-label="Open navigation" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-title-md">menu</span>
+          </button>
+          <h1 class="font-headline text-headline-sm text-light-on-surface">Content Management</h1>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums hidden sm:inline">Dec 24, 2026</span>
+          <a href="../notifications/Notifications.html" aria-label="Notifications" class="inline-flex items-center justify-center w-9 h-9 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md">notifications</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg lg:p-gutter-xl max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-md text-light-on-surface">Educational videos</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-0.5">Upload, organize, publish, and update video lessons for learners.</p>
+          </div>
+          <button type="button" onclick="openVideoModal(&#39;create&#39;)" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change self-start sm:self-auto">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Upload video</span>
+          </button>
+        </div>
+
+        <!-- Video Table -->
+        <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden shadow-sm">
+          <div class="p-gutter-md border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="relative w-full sm:w-72">
+              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input id="video-search" type="search" oninput="filterVideos()" placeholder="Search videos..." class="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <select id="video-status-filter" onchange="filterVideos()" aria-label="Filter by status" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <option value="all">All statuses</option>
+                <option value="Published">Published</option>
+                <option value="Draft">Draft</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" class="px-gutter-md py-3 font-body text-label-md text-light-on-surface-variant">Video</th>
+                  <th scope="col" class="px-gutter-md py-3 font-body text-label-md text-light-on-surface-variant">Category</th>
+                  <th scope="col" class="px-gutter-md py-3 font-body text-label-md text-light-on-surface-variant">Status</th>
+                  <th scope="col" class="px-gutter-md py-3 font-body text-label-md text-light-on-surface-variant">Date</th>
+                  <th scope="col" class="px-gutter-md py-3 text-right font-body text-label-md text-light-on-surface-variant">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="video-table-body" class="divide-y divide-light-outline-variant">
+                <tr data-title="Building Your First LED Circuit" data-status="Published" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-3.5">
+                    <div class="flex items-center gap-gutter-md">
+                      <img src="images/image_2.png" alt="LED Circuit thumbnail" class="w-20 h-11 rounded-sm object-cover border border-light-outline-variant shrink-0">
+                      <div>
+                        <p class="font-body text-title-sm text-light-on-surface">Building Your First LED Circuit</p>
+                        <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums">12:40 · Ages 9–12</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant">Electronics</td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-success-container text-light-on-success-container font-body text-label-sm">Published</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant tabular-nums">Dec 24, 2026</td>
+                  <td class="px-gutter-md py-3.5 text-right">
+                    <div class="inline-flex items-center gap-2">
+                      <button type="button" onclick="openVideoModal(&#39;edit&#39;, &#39;Building Your First LED Circuit&#39;)" class="px-2.5 py-1 rounded text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md">Edit</button>
+                      <button type="button" onclick="confirmDelete(&#39;Building Your First LED Circuit&#39;)" class="px-2.5 py-1 rounded text-light-error hover:bg-light-error-container font-body text-label-md">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-title="Intro to Scratch Loops &amp; Events" data-status="Published" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-3.5">
+                    <div class="flex items-center gap-gutter-md">
+                      <img src="images/image_3.png" alt="Scratch Loops thumbnail" class="w-20 h-11 rounded-sm object-cover border border-light-outline-variant shrink-0">
+                      <div>
+                        <p class="font-body text-title-sm text-light-on-surface">Intro to Scratch Loops &amp; Events</p>
+                        <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums">09:15 · Ages 7–10</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant">Block Coding</td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-success-container text-light-on-success-container font-body text-label-sm">Published</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant tabular-nums">Dec 20, 2026</td>
+                  <td class="px-gutter-md py-3.5 text-right">
+                    <div class="inline-flex items-center gap-2">
+                      <button type="button" onclick="openVideoModal(&#39;edit&#39;, &#39;Intro to Scratch Loops &amp; Events&#39;)" class="px-2.5 py-1 rounded text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md">Edit</button>
+                      <button type="button" onclick="confirmDelete(&#39;Intro to Scratch Loops &amp; Events&#39;)" class="px-2.5 py-1 rounded text-light-error hover:bg-light-error-container font-body text-label-md">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-title="Ultrasonic Sensors for Beginners" data-status="Draft" class="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td class="px-gutter-md py-3.5">
+                    <div class="flex items-center gap-gutter-md">
+                      <img src="images/image_4.png" alt="Ultrasonic Sensors thumbnail" class="w-20 h-11 rounded-sm object-cover border border-light-outline-variant shrink-0">
+                      <div>
+                        <p class="font-body text-title-sm text-light-on-surface">Ultrasonic Sensors for Beginners</p>
+                        <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums">15:05 · Ages 10–14</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant">Robotics</td>
+                  <td class="px-gutter-md py-3.5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-surface-container-high text-light-on-surface-variant font-body text-label-sm">Draft</span></td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-light-on-surface-variant tabular-nums">Dec 18, 2026</td>
+                  <td class="px-gutter-md py-3.5 text-right">
+                    <div class="inline-flex items-center gap-2">
+                      <button type="button" class="px-2.5 py-1 rounded text-light-primary hover:bg-light-surface-container font-body text-label-md">Publish</button>
+                      <button type="button" onclick="openVideoModal(&#39;edit&#39;, &#39;Ultrasonic Sensors for Beginners&#39;)" class="px-2.5 py-1 rounded text-light-on-surface-variant hover:bg-light-surface-container font-body text-label-md">Edit</button>
+                      <button type="button" onclick="confirmDelete(&#39;Ultrasonic Sensors for Beginners&#39;)" class="px-2.5 py-1 rounded text-light-error hover:bg-light-error-container font-body text-label-md">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create / Edit Video Modal -->
+  <dialog id="video-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="video-modal-title" class="w-full max-w-lg rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-0 shadow-lg text-light-on-surface">
+    <header class="flex items-start justify-between gap-gutter-md px-gutter-lg py-gutter-md border-b border-light-outline-variant">
+      <div>
+        <h2 id="video-modal-title" class="font-body text-title-md text-light-on-surface">Upload video</h2>
+        <p class="font-body text-body-sm text-light-on-surface-variant">Add video details and choose publication status.</p>
+      </div>
+      <button type="button" onclick="document.getElementById(&#39;video-modal&#39;).close()" aria-label="Close dialog" class="w-8 h-8 rounded flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-title-md">close</span>
+      </button>
+    </header>
+    <form class="p-gutter-lg flex flex-col gap-gutter-md">
+      <label class="flex flex-col gap-1.5">
+        <span class="font-body text-label-md text-light-on-surface">Video title</span>
+        <input id="video-title-input" type="text" placeholder="e.g., Intro to Python Variables" class="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+      </label>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-light-on-surface">Category</span>
+          <select class="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            <option>Block Coding</option>
+            <option>Robotics</option>
+            <option>Electronics</option>
+            <option>Python Basics</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body text-label-md text-light-on-surface">Publication status</span>
+          <select class="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            <option>Published</option>
+            <option>Draft</option>
+          </select>
+        </label>
+      </div>
+      <label class="flex flex-col gap-1.5">
+        <span class="font-body text-label-md text-light-on-surface">Video file or stream URL</span>
+        <input type="file" accept="video/*" class="w-full text-body-sm text-light-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border file:border-light-outline-variant file:bg-light-surface-container-low file:text-light-on-surface file:text-label-md">
+      </label>
+    </form>
+    <footer class="flex items-center justify-end gap-gutter-sm px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-low">
+      <button type="button" onclick="document.getElementById(&#39;video-modal&#39;).close()" class="px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-lg hover:bg-light-surface-container-low">Cancel</button>
+      <button type="button" onclick="document.getElementById(&#39;video-modal&#39;).close()" class="px-gutter-md py-2 rounded bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container">Save video</button>
+    </footer>
+  </dialog>
+
+  <!-- Delete Confirmation Dialog -->
+  <dialog id="delete-dialog" role="alertdialog" data-component-id="modal-alert" data-component-type="modal" data-component-variant="alert" aria-labelledby="delete-title" aria-describedby="delete-desc" class="w-full max-w-md rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-0 shadow-lg text-light-on-surface">
+    <header class="px-gutter-lg pt-gutter-lg pb-gutter-sm">
+      <h2 id="delete-title" class="font-body text-title-md text-light-on-surface">Delete video?</h2>
+    </header>
+    <div id="delete-desc" class="px-gutter-lg pb-gutter-lg">
+      <p class="font-body text-body-md text-light-on-surface-variant">Are you sure you want to delete <strong id="delete-item-name" class="text-light-on-surface">this video</strong>? This action cannot be undone.</p>
+    </div>
+    <footer class="flex items-center justify-end gap-gutter-sm px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-low">
+      <button type="button" onclick="document.getElementById(&#39;delete-dialog&#39;).close()" class="px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-lg hover:bg-light-surface-container-low">Cancel</button>
+      <button type="button" onclick="document.getElementById(&#39;delete-dialog&#39;).close()" class="px-gutter-md py-2 rounded bg-light-error text-light-on-error font-body text-label-lg hover:opacity-90">Delete video</button>
+    </footer>
+  </dialog>
+
+  <!-- Mobile Navigation Drawer -->
+  <dialog id="mobile-nav-drawer" data-component-id="modal-drawer" data-component-type="modal" data-component-variant="drawer" aria-labelledby="mobile-nav-title" class="w-72 max-w-full min-h-[1024px] ml-0 mr-auto my-0 bg-light-surface-container-lowest border-r border-light-outline-variant p-0 shadow-lg text-light-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="h-16 px-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+      <span id="mobile-nav-title" class="font-headline text-headline-sm text-light-on-surface">TechTotsGen</span>
+      <button type="button" onclick="document.getElementById(&#39;mobile-nav-drawer&#39;).close()" aria-label="Close navigation" class="w-8 h-8 rounded flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-title-md">close</span>
+      </button>
+    </div>
+    <nav class="p-gutter-sm flex flex-col gap-1">
+      <a href="../overview/Overview.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-body text-label-lg">Overview</a>
+      <a href="../content/ContentManagement.html" class="px-3 py-2 rounded bg-light-surface-container-low text-light-primary font-body text-label-lg">Content</a>
+      <a href="../challenges/Challenges.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-body text-label-lg">Challenges</a>
+      <a href="../learning-resources/LearningResources.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-body text-label-lg">Learning Resources</a>
+      <a href="../events/Events.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-body text-label-lg">Events</a>
+      <a href="../announcements/Announcements.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-body text-label-lg">Announcements</a>
+      <a href="../notifications/Notifications.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-body text-label-lg">Notifications</a>
+      <a href="../support-centre/SupportCentre.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-body text-label-lg">Support Centre</a>
+      <a href="../users/Users.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-body text-label-lg">Users</a>
+      <a href="../settings/Settings.html" class="px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-body text-label-lg">Settings</a>
+    </nav>
+  </dialog>
+
+  <script>
+    function openVideoModal(mode, title) {
+      document.getElementById('video-modal-title').textContent = mode === 'edit' ? 'Edit video' : 'Upload video';
+      document.getElementById('video-title-input').value = title || '';
+      document.getElementById('video-modal').showModal();
+    }
+    function confirmDelete(name) {
+      document.getElementById('delete-item-name').textContent = name;
+      document.getElementById('delete-dialog').showModal();
+    }
+    function filterVideos() {
+      const q = document.getElementById('video-search').value.toLowerCase();
+      const status = document.getElementById('video-status-filter').value;
+      document.querySelectorAll('#video-table-body tr').forEach(row => {
+        const matchQ = row.dataset.title.toLowerCase().includes(q);
+        const matchS = status === 'all' || row.dataset.status === status;
+        row.hidden = !(matchQ && matchS);
+      });
+    }
+  </script>
+
+
+</body></html>
