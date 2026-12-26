@@ -47,7 +47,6 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
   const [category, setCategory] = useState<NotificationCategory>('New Video');
   const [audience, setAudience] = useState<AudienceType>('All users');
   const [message, setMessage] = useState('');
-  const [publishImmediately, setPublishImmediately] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -75,14 +74,11 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
     setFormError(null);
     setSaving(true);
     try {
-      await createNotification(
-        { title, category, audience, message, publishImmediately },
-        admin.email
-      );
+      const sent = await createNotification({ title, category, audience, message }, admin);
       setTitle('');
       setMessage('');
       onNotify(
-        publishImmediately ? 'Notification published.' : 'Notification saved as draft.',
+        `Notification sent to ${sent.recipient_count} ${sent.recipient_count === 1 ? 'user' : 'users'}.`,
         'success'
       );
       await load();
@@ -97,7 +93,7 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      await deleteNotification(deleteTarget.id, deleteTarget.title, admin.email);
+      await deleteNotification(deleteTarget.row_ids, deleteTarget.title, admin.email);
       setDeleteTarget(null);
       onNotify('Notification removed.', 'success');
       await load();
@@ -189,24 +185,17 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
               placeholder="Short in-app alert message..."
               className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
             />
+            <p className="text-xs text-ink-subtle">
+              Appended to the title, since the shared notifications table has no message column.
+            </p>
           </div>
-
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink">
-            <input
-              type="checkbox"
-              checked={publishImmediately}
-              onChange={(e) => setPublishImmediately(e.target.checked)}
-              className="h-4 w-4 rounded border-border accent-primary"
-            />
-            <span>Publish immediately</span>
-          </label>
 
           <button
             type="submit"
             disabled={saving}
             className="flex h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
           >
-            {saving ? 'Sending…' : publishImmediately ? 'Send notification' : 'Save draft'}
+            {saving ? 'Sending…' : 'Send notification'}
           </button>
         </form>
       </section>
@@ -235,13 +224,14 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h4 className="text-sm font-bold text-ink">{item.title}</h4>
-                    <p className="mt-1 text-sm text-ink-muted">{item.message}</p>
                   </div>
                   <StatusBadge status={item.status} />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
                   <span className="text-ink-muted">
-                    {item.category} · {item.audience}
+                    {item.category} · {item.recipient_count}{' '}
+                    {item.recipient_count === 1 ? 'recipient' : 'recipients'} · {item.read_count}{' '}
+                    read
                   </span>
                   <div className="flex items-center gap-4">
                     <span className="tabular-nums text-ink-muted">
