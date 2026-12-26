@@ -138,13 +138,17 @@ export interface TrendingContentRecord {
 
 export interface NotificationRecord {
   id: string;
+  user_id: string;
+  actor_id: string | null;
+  type: string;
   title: string;
-  message: string;
-  category: NotificationCategory;
-  audience: AudienceType;
-  status: ContentStatus;
-  sent_at: string | null;
+  reference_url: string | null;
+  is_read: boolean;
   created_at: string;
+  /** Computed UI-only fields (never sent to Supabase). */
+  recipient_count: number;
+  read_count: number;
+  row_ids: string[];
 }
 
 export interface SupportTicketRecord {

@@ -323,7 +323,7 @@ export async function uploadToSupabaseStorage(
           : `VITE_SB_BUCKET_${bucketKey.toUpperCase()}`;
       hint = ` Create the public "${bucketName}" bucket in Supabase Storage (or set ${envName}).`;
     } else if (lower.includes('row-level security') || lower.includes('unauthorized') || lower.includes('403')) {
-      hint = ` Check storage.objects INSERT policy on bucket "${bucketName}" and ensure is_admin() checks public.profiles.platform_role = 'admin'.`;
+      hint = ` Check storage.objects INSERT policy on bucket "${bucketName}" and ensure public.is_platform_admin() returns true for this account.`;
     } else if (lower.includes('mime') || lower.includes('type')) {
       hint = ` Verify the "${bucketName}" bucket allows ${resolvedMime || 'this file type'}.`;
     } else if (lower.includes('size') || lower.includes('payload') || lower.includes('too large')) {

@@ -201,8 +201,9 @@ export default function App() {
     if (auth.status !== 'authenticated') return;
     let active = true;
     const sinceIso = getLastSeenNotifications();
+    const adminId = auth.profile.id;
     Promise.all([
-      fetchUnreadNotificationCount(sinceIso),
+      fetchUnreadNotificationCount(adminId, sinceIso),
       fetchOpenTicketCount(),
     ]).then(([unreadCount, ticketCount]) => {
       if (active) {
@@ -213,7 +214,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [auth.status, activeSection]);
+  }, [auth, activeSection]);
 
   const handleSignOut = async () => {
     try {

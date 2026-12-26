@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Bell } from 'lucide-react';
+import { Bell, ExternalLink } from 'lucide-react';
 import {
   createNotification,
   deleteNotification,
   fetchNotifications,
 } from '../../lib/adminService';
-import { formatShortDate } from '../../lib/validators';
+import { formatShortDate, isSafeHttpUrl } from '../../lib/validators';
 import type {
   AdminProfile,
   AudienceType,
@@ -47,6 +47,7 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
   const [category, setCategory] = useState<NotificationCategory>('New Video');
   const [audience, setAudience] = useState<AudienceType>('All users');
   const [message, setMessage] = useState('');
+  const [referenceUrl, setReferenceUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -57,13 +58,13 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
     setLoading(true);
     setError(null);
     try {
-      setItems(await fetchNotifications());
+      setItems(await fetchNotifications(admin.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load notifications.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [admin.id]);
 
   useEffect(() => {
     load();
@@ -74,13 +75,30 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
     setFormError(null);
     setSaving(true);
     try {
-      const sent = await createNotification({ title, category, audience, message }, admin);
+      const sent = await createNotification(
+        {
+          title,
+          category,
+          audience,
+          message,
+          reference_url: referenceUrl.trim() || null,
+        },
+        admin
+      );
       setTitle('');
       setMessage('');
-      onNotify(
-        `Notification sent to ${sent.recipient_count} ${sent.recipient_count === 1 ? 'user' : 'users'}.`,
-        'success'
-      );
+      setReferenceUrl('');
+
+      if (sent.failed_count > 0) {
+        const warning = `Delivered to ${sent.recipient_count} ${sent.recipient_count === 1 ? 'user' : 'users'}, but ${sent.failed_count} failed.${sent.error_summary ? ` ${sent.error_summary}` : ''}`;
+        setFormError(warning);
+        onNotify(warning, 'info');
+      } else {
+        onNotify(
+          `Notification sent to ${sent.recipient_count} ${sent.recipient_count === 1 ? 'user' : 'users'}.`,
+          'success'
+        );
+      }
       await load();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Unable to send notification.');
@@ -93,7 +111,7 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      await deleteNotification(deleteTarget.row_ids, deleteTarget.title, admin.email);
+      await deleteNotification(deleteTarget.row_ids, admin.id, deleteTarget.title, admin.email);
       setDeleteTarget(null);
       onNotify('Notification removed.', 'success');
       await load();
@@ -138,7 +156,7 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="notif-cat" className="block text-sm font-medium text-ink">
-                Category
+                Type
               </label>
               <select
                 id="notif-cat"
@@ -190,6 +208,20 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
             </p>
           </div>
 
+          <div className="space-y-1.5">
+            <label htmlFor="notif-ref-url" className="block text-sm font-medium text-ink">
+              Reference URL <span className="font-normal text-ink-subtle">(optional)</span>
+            </label>
+            <input
+              id="notif-ref-url"
+              type="url"
+              value={referenceUrl}
+              onChange={(e) => setReferenceUrl(e.target.value)}
+              placeholder="https://..."
+              className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+            />
+          </div>
+
           <button
             type="submit"
             disabled={saving}
@@ -216,38 +248,55 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
           />
         ) : (
           <div className="space-y-3">
-            {items.map((item) => (
-              <article
-                key={item.id}
-                className="rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h4 className="text-sm font-bold text-ink">{item.title}</h4>
+            {items.map((item) => {
+              const safeRef =
+                item.reference_url && isSafeHttpUrl(item.reference_url)
+                  ? item.reference_url
+                  : null;
+              return (
+                <article
+                  key={item.id}
+                  className="rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold text-ink">{item.title}</h4>
+                      {safeRef && (
+                        <a
+                          href={safeRef}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                        >
+                          Open link
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                    <StatusBadge status="published" />
                   </div>
-                  <StatusBadge status={item.status} />
-                </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
-                  <span className="text-ink-muted">
-                    {item.category} · {item.recipient_count}{' '}
-                    {item.recipient_count === 1 ? 'recipient' : 'recipients'} · {item.read_count}{' '}
-                    read
-                  </span>
-                  <div className="flex items-center gap-4">
-                    <span className="tabular-nums text-ink-muted">
-                      {formatShortDate(item.sent_at || item.created_at)}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
+                    <span className="text-ink-muted">
+                      {item.type} · {item.recipient_count}{' '}
+                      {item.recipient_count === 1 ? 'recipient' : 'recipients'} · {item.read_count}{' '}
+                      read
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(item)}
-                      className="font-semibold text-danger hover:underline"
-                    >
-                      Delete
-                    </button>
+                    <div className="flex items-center gap-4">
+                      <span className="tabular-nums text-ink-muted">
+                        {formatShortDate(item.created_at)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(item)}
+                        className="font-semibold text-danger hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

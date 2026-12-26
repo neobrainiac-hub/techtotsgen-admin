@@ -1,5 +1,6 @@
 import type {
   ActivityLogRecord,
+  AdminProfile,
   AnnouncementRecord,
   AppSettingsRecord,
   AudienceType,
@@ -39,7 +40,7 @@ function toSupabaseError(err: unknown, context?: string): Error {
     let guidance = '';
     if (code === '42501' || lower.includes('row-level security') || lower.includes('permission denied')) {
       guidance =
-        ' — Check Supabase RLS policies for this table and verify is_admin() checks public.profiles.platform_role = \'admin\'.';
+        ' — Check Supabase RLS policies for this table and verify public.is_platform_admin() returns true for this account.';
     } else if (code === '42703' || (lower.includes('column') && lower.includes('does not exist'))) {
       guidance = ' — A column sent by the dashboard does not exist on this Supabase table.';
     } else if (code === '42P01' || code === 'PGRST205') {
@@ -234,7 +235,10 @@ export async function fetchVideos(): Promise<VideoRecord[]> {
     .select('*')
     .order('created_at', { ascending: false });
   if (error) throw toSupabaseError(error, `Could not load "${SUPABASE_TABLES.videos}"`);
-  return (data ?? []) as VideoRecord[];
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    ...(row as unknown as VideoRecord),
+    status: row.status === 'published' ? 'published' : 'draft',
+  }));
 }
 
 export interface VideoInput {
@@ -403,7 +407,17 @@ export async function fetchResources(): Promise<LearningResourceRecord[]> {
     .select('*')
     .order('created_at', { ascending: false });
   if (error) throw toSupabaseError(error, `Could not load "${SUPABASE_TABLES.resources}"`);
-  return (data ?? []) as LearningResourceRecord[];
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => {
+    const rawType = typeof row.resource_type === 'string' ? row.resource_type.trim().toLowerCase() : '';
+    const resourceType: ResourceType =
+      rawType === 'pdf' || rawType === 'document' || rawType === 'link' ? rawType : 'link';
+    const rawStatus = typeof row.status === 'string' ? row.status.trim().toLowerCase() : '';
+    return {
+      ...(row as unknown as LearningResourceRecord),
+      resource_type: resourceType,
+      status: rawStatus === 'draft' ? 'draft' : 'published',
+    };
+  });
 }
 
 export interface ResourceInput {
@@ -978,15 +992,75 @@ export async function deleteTrendingEntry(id: string, label: string, actorEmail?
   await logActivity('Trending', `Removed "${label}" from Trending`, actorEmail);
 }
 
-// ---------- Notifications ----------
-export async function fetchNotifications(): Promise<NotificationRecord[]> {
+// ---------- Notifications (public.notifications) ----------
+const NOTIFICATION_COLUMNS =
+  'id, user_id, actor_id, type, title, reference_url, is_read, created_at';
+const NOTIFICATION_INSERT_BATCH_SIZE = 50;
+
+export async function fetchNotifications(actorId: string): Promise<NotificationRecord[]> {
   const client = requireSupabase();
+  if (!actorId) return [];
+
   const { data, error } = await client
     .from(SUPABASE_TABLES.notifications)
-    .select('*')
+    .select(NOTIFICATION_COLUMNS)
+    .eq('actor_id', actorId)
     .order('created_at', { ascending: false });
   if (error) throw toSupabaseError(error, `Could not load "${SUPABASE_TABLES.notifications}"`);
-  return (data ?? []) as NotificationRecord[];
+
+  const rows = (data ?? []) as Array<{
+    id: string;
+    user_id: string;
+    actor_id: string | null;
+    type: string | null;
+    title: string | null;
+    reference_url: string | null;
+    is_read: boolean | null;
+    created_at: string;
+  }>;
+
+  const groups = new Map<string, NotificationRecord>();
+
+  for (const row of rows) {
+    const id = String(row.id ?? '');
+    const title = typeof row.title === 'string' && row.title.trim() ? row.title.trim() : 'Notification';
+    const type = typeof row.type === 'string' && row.type.trim() ? row.type.trim() : 'Platform Update';
+    const referenceUrl =
+      typeof row.reference_url === 'string' && row.reference_url.trim()
+        ? row.reference_url.trim()
+        : null;
+    const isRead = row.is_read === true;
+    const createdAt =
+      typeof row.created_at === 'string' ? row.created_at : new Date().toISOString();
+
+    // Group rows belonging to the same admin send (same title, type, reference URL, and minute).
+    const minuteBucket = createdAt.slice(0, 16);
+    const groupKey = `${title}::${type}::${referenceUrl ?? ''}::${minuteBucket}`;
+
+    const existing = groups.get(groupKey);
+    if (existing) {
+      existing.recipient_count += 1;
+      if (isRead) existing.read_count += 1;
+      existing.is_read = existing.read_count === existing.recipient_count;
+      if (id) existing.row_ids.push(id);
+    } else {
+      groups.set(groupKey, {
+        id: id || groupKey,
+        user_id: row.user_id,
+        actor_id: row.actor_id ?? null,
+        type,
+        title,
+        reference_url: referenceUrl,
+        is_read: isRead,
+        created_at: createdAt,
+        recipient_count: 1,
+        read_count: isRead ? 1 : 0,
+        row_ids: id ? [id] : [],
+      });
+    }
+  }
+
+  return Array.from(groups.values()).sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 export interface NotificationInput {
@@ -994,45 +1068,153 @@ export interface NotificationInput {
   category: NotificationCategory;
   audience: AudienceType;
   message: string;
-  publishImmediately: boolean;
+  reference_url?: string | null;
+}
+
+export interface NotificationSendResult {
+  recipient_count: number;
+  failed_count: number;
+  error_summary: string | null;
 }
 
 export async function createNotification(
   input: NotificationInput,
-  actorEmail?: string | null
-): Promise<NotificationRecord> {
+  actor: AdminProfile
+): Promise<NotificationSendResult> {
   const client = requireSupabase();
-  const status: ContentStatus = input.publishImmediately ? 'published' : 'draft';
-  const payload = {
-    title: sanitizeText(input.title, 160),
-    category: input.category,
-    audience: input.audience,
-    message: sanitizeText(input.message, 1000),
-    status,
-    sent_at: input.publishImmediately ? new Date().toISOString() : null,
-  };
 
-  if (!payload.title || !payload.message) {
-    throw new Error('Notification title and message are required.');
+  if (!actor.id) {
+    throw new Error('Authenticated administrator ID is required to send notifications.');
   }
 
-  const { data, error } = await client
-    .from(SUPABASE_TABLES.notifications)
-    .insert(payload)
-    .select()
-    .single();
-  if (error) throw toSupabaseError(error, `Could not create notification in "${SUPABASE_TABLES.notifications}"`);
+  const cleanTitle = sanitizeText(input.title, 160);
+  const cleanMessage = sanitizeText(input.message, 500);
+  if (!cleanTitle) {
+    throw new Error('Notification title is required.');
+  }
+
+  const combinedTitle = cleanMessage
+    ? `${cleanTitle} — ${cleanMessage}`.slice(0, 500)
+    : cleanTitle;
+  const safeReferenceUrl = normalizeUrlOrNull(input.reference_url);
+
+  const { data: profiles, error: profileErr } = await client
+    .from(SUPABASE_TABLES.profiles)
+    .select('id, primary_role')
+    .eq('status', 'active');
+  if (profileErr) {
+    throw toSupabaseError(profileErr, `Could not load recipients from "${SUPABASE_TABLES.profiles}"`);
+  }
+
+  const matchedIds = ((profiles ?? []) as Array<{ id: string; primary_role: string | null }>)
+    .filter((p) => {
+      if (input.audience === 'All users' || input.audience === 'Challenge Participants') return true;
+      const role = (p.primary_role ?? '').toLowerCase();
+      if (input.audience === 'Students') {
+        return role.includes('student') || role.includes('kid') || role.includes('learner');
+      }
+      if (input.audience === 'Parents') {
+        return role.includes('parent') || role.includes('guardian');
+      }
+      if (input.audience === 'Educators') {
+        return role.includes('educator') || role.includes('teacher') || role.includes('mentor');
+      }
+      return true;
+    })
+    .map((p) => p.id)
+    .filter(Boolean);
+
+  const recipientIds = Array.from(new Set(matchedIds));
+  if (recipientIds.length === 0) {
+    throw new Error(`No active recipients matched "${input.audience}".`);
+  }
+
+  const rowsToInsert = recipientIds.map((userId) => ({
+    user_id: userId,
+    actor_id: actor.id,
+    type: input.category,
+    title: combinedTitle,
+    reference_url: safeReferenceUrl,
+    is_read: false,
+  }));
+
+  let succeededCount = 0;
+  let failedCount = 0;
+  let firstError: unknown = null;
+
+  for (let i = 0; i < rowsToInsert.length; i += NOTIFICATION_INSERT_BATCH_SIZE) {
+    const batch = rowsToInsert.slice(i, i + NOTIFICATION_INSERT_BATCH_SIZE);
+    const { error: batchError } = await client
+      .from(SUPABASE_TABLES.notifications)
+      .insert(batch);
+
+    if (!batchError) {
+      succeededCount += batch.length;
+      continue;
+    }
+
+    // Retry per row when a batch fails so partial successes/failures are reported accurately.
+    if (batch.length === 1) {
+      failedCount += 1;
+      if (!firstError) firstError = batchError;
+      continue;
+    }
+
+    for (const row of batch) {
+      const { error: rowError } = await client
+        .from(SUPABASE_TABLES.notifications)
+        .insert(row);
+      if (rowError) {
+        failedCount += 1;
+        if (!firstError) firstError = rowError;
+      } else {
+        succeededCount += 1;
+      }
+    }
+  }
+
+  if (succeededCount === 0) {
+    throw toSupabaseError(
+      firstError ?? new Error('All notification inserts failed.'),
+      `Could not create notifications in "${SUPABASE_TABLES.notifications}"`
+    );
+  }
+
+  const errorSummary = firstError
+    ? toSupabaseError(firstError).message
+    : null;
+
   await logActivity(
     'Notifications',
-    `${input.publishImmediately ? 'Sent' : 'Drafted'} notification "${payload.title}"`,
-    actorEmail
+    failedCount > 0
+      ? `Partially sent "${cleanTitle}" (${succeededCount} delivered, ${failedCount} failed)`
+      : `Sent notification "${cleanTitle}" to ${succeededCount} recipient${succeededCount === 1 ? '' : 's'}`,
+    actor.email
   );
-  return data as NotificationRecord;
+
+  return {
+    recipient_count: succeededCount,
+    failed_count: failedCount,
+    error_summary: errorSummary,
+  };
 }
 
-export async function deleteNotification(id: string, title: string, actorEmail?: string | null) {
+export async function deleteNotification(
+  ids: string | string[],
+  actorId: string,
+  title: string,
+  actorEmail?: string | null
+) {
   const client = requireSupabase();
-  const { error } = await client.from(SUPABASE_TABLES.notifications).delete().eq('id', id);
+  if (!actorId) {
+    throw new Error('Authenticated administrator ID is required to delete notifications.');
+  }
+  const idList = Array.isArray(ids) ? ids.filter(Boolean) : [ids].filter(Boolean);
+  if (idList.length === 0) return;
+
+  const base = client.from(SUPABASE_TABLES.notifications).delete().eq('actor_id', actorId);
+  const { error } =
+    idList.length === 1 ? await base.eq('id', idList[0]) : await base.in('id', idList);
   if (error) throw toSupabaseError(error, `Could not delete from "${SUPABASE_TABLES.notifications}"`);
   await logActivity('Notifications', `Deleted notification "${title}"`, actorEmail);
 }
@@ -1424,13 +1606,18 @@ export async function updateAdminAvatar(id: string, avatarUrl: string | null) {
   if (error) throw toSupabaseError(error);
 }
 
-export async function fetchUnreadNotificationCount(sinceIso: string | null): Promise<number> {
+export async function fetchUnreadNotificationCount(
+  userId: string,
+  sinceIso?: string | null
+): Promise<number> {
+  if (!userId) return 0;
   try {
     const client = requireSupabase();
     let query = client
       .from(SUPABASE_TABLES.notifications)
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'published');
+      .eq('user_id', userId)
+      .eq('is_read', false);
     if (sinceIso) {
       query = query.gt('created_at', sinceIso);
     }

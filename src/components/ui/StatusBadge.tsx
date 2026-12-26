@@ -1,5 +1,5 @@
 interface StatusBadgeProps {
-  status: string;
+  status: string | null | undefined;
 }
 
 const STYLE_MAP: Record<string, { label: string; className: string }> = {
@@ -86,11 +86,13 @@ const STYLE_MAP: Record<string, { label: string; className: string }> = {
 };
 
 export function StatusBadge({ status }: StatusBadgeProps) {
-  const key = status.trim().toLowerCase().replace(/\s+/g, '_');
-  const style = STYLE_MAP[key] ?? {
-    label: status,
-    className: 'bg-draft-bg text-draft-ink',
-  };
+  const raw = typeof status === 'string' ? status.trim() : '';
+  const key = raw.toLowerCase().replace(/\s+/g, '_');
+  const style =
+    (key && STYLE_MAP[key]) || {
+      label: raw || 'Unknown',
+      className: 'bg-draft-bg text-draft-ink',
+    };
 
   return (
     <span
