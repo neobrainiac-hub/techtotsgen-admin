@@ -128,25 +128,27 @@ export interface AnnouncementRecord {
 
 export interface TrendingRecord {
   id: string;
+  target_type: string;
+  target_id: string;
+  /** Resolved from the referenced content row when it can be read. */
   title: string;
-  summary: string;
-  category: TrendingCategory;
-  tag: string | null;
-  media_url: string | null;
-  link_url: string | null;
-  priority: number;
-  status: ContentStatus;
-  published_at: string | null;
+  sort_order: number;
+  is_active: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  created_by: string | null;
   created_at: string;
-  updated_at?: string;
 }
 
 export interface NotificationRecord {
+  /** First underlying row id of the grouped send. */
   id: string;
+  /** Every per-user row that belongs to this send. */
+  row_ids: string[];
   title: string;
-  message: string;
-  category: NotificationCategory;
-  audience: AudienceType;
+  category: string;
+  recipient_count: number;
+  read_count: number;
   status: ContentStatus;
   sent_at: string | null;
   created_at: string;

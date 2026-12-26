@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Flame, Hash, Search } from 'lucide-react';
+import { Flame, Search } from 'lucide-react';
 import {
   deleteTrendingItem,
   fetchTrendingItems,
@@ -7,14 +7,8 @@ import {
   updateTrendingStatus,
 } from '../../lib/adminService';
 import { formatShortDate } from '../../lib/validators';
-import type {
-  AdminProfile,
-  ContentStatus,
-  TrendingCategory,
-  TrendingRecord,
-} from '../../types/admin';
+import type { AdminProfile, ContentStatus, TrendingRecord } from '../../types/admin';
 import { EmptyState, ErrorBanner, LoadingRows } from '../ui/EmptyAndLoading';
-import { FileUploadField } from '../ui/FileUploadField';
 import { ConfirmDialog } from '../ui/Modal';
 import { StatusBadge } from '../ui/StatusBadge';
 
@@ -23,25 +17,31 @@ interface TrendingViewProps {
   onNotify: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
-const TRENDING_CATEGORIES: TrendingCategory[] = [
-  'Highlight',
-  'Challenge',
-  'Video',
-  'Event',
-  'Project',
-  'News',
-  'Topic',
+// Values stored in public.trending_content.target_type.
+const TARGET_TYPES: Array<{ value: string; label: string }> = [
+  { value: 'video', label: 'Video' },
+  { value: 'event', label: 'Event' },
+  { value: 'resource', label: 'Learning Resource' },
+  { value: 'post', label: 'Community Post' },
+  { value: 'challenge', label: 'Challenge' },
 ];
 
-function safeLinkUrl(raw: string | null): string | null {
-  if (!raw) return null;
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.toString();
-    return null;
-  } catch {
-    return null;
-  }
+function targetTypeLabel(value: string): string {
+  return TARGET_TYPES.find((t) => t.value === value)?.label ?? value;
+}
+
+function toLocalInput(iso: string | null): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function fromLocalInput(value: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 export function TrendingView({ admin, onNotify }: TrendingViewProps) {
@@ -49,16 +49,15 @@ export function TrendingView({ admin, onNotify }: TrendingViewProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | ContentStatus>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all');
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
-  const [summary, setSummary] = useState('');
-  const [category, setCategory] = useState<TrendingCategory>('Highlight');
-  const [tag, setTag] = useState('');
-  const [priority, setPriority] = useState('1');
-  const [mediaUrl, setMediaUrl] = useState('');
-  const [linkUrl, setLinkUrl] = useState('');
+  const [targetType, setTargetType] = useState('video');
+  const [targetId, setTargetId] = useState('');
+  const [sortOrder, setSortOrder] = useState('1');
+  const [startsAt, setStartsAt] = useState('');
+  const [endsAt, setEndsAt] = useState('');
+  const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -83,75 +82,76 @@ export function TrendingView({ admin, onNotify }: TrendingViewProps) {
 
   const resetForm = () => {
     setEditingId(null);
-    setTitle('');
-    setSummary('');
-    setCategory('Highlight');
-    setTag('');
-    setPriority('1');
-    setMediaUrl('');
-    setLinkUrl('');
+    setTargetType('video');
+    setTargetId('');
+    setSortOrder('1');
+    setStartsAt('');
+    setEndsAt('');
+    setIsActive(true);
     setFormError(null);
   };
 
   const startEdit = (item: TrendingRecord) => {
     setEditingId(item.id);
-    setTitle(item.title);
-    setSummary(item.summary);
-    setCategory(item.category);
-    setTag(item.tag ?? '');
-    setPriority(String(item.priority));
-    setMediaUrl(item.media_url ?? '');
-    setLinkUrl(item.link_url ?? '');
+    setTargetType(item.target_type);
+    setTargetId(item.target_id);
+    setSortOrder(String(item.sort_order));
+    setStartsAt(toLocalInput(item.starts_at));
+    setEndsAt(toLocalInput(item.ends_at));
+    setIsActive(item.is_active);
     setFormError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSave = async (status: ContentStatus) => {
+  const handleSave = async () => {
     setFormError(null);
-    if (!title.trim() || !summary.trim()) {
-      setFormError('Trending title and summary are required.');
+    if (!targetId.trim()) {
+      setFormError('Paste the ID of the content you want to feature.');
       return;
     }
+    const startIso = fromLocalInput(startsAt);
+    const endIso = fromLocalInput(endsAt);
+    if (startIso && endIso && new Date(endIso) <= new Date(startIso)) {
+      setFormError('End time must be after the start time.');
+      return;
+    }
+
     setSaving(true);
     try {
       await saveTrendingItem(
         {
-          title,
-          summary,
-          category,
-          tag: tag.trim() || null,
-          media_url: mediaUrl.trim() || null,
-          link_url: linkUrl.trim() || null,
-          priority: Number(priority) || 0,
-          status,
+          target_type: targetType,
+          target_id: targetId.trim(),
+          sort_order: Number(sortOrder) || 0,
+          is_active: isActive,
+          starts_at: startIso,
+          ends_at: endIso,
         },
         editingId ?? undefined,
-        admin.email
+        admin
       );
       onNotify(
-        status === 'published'
-          ? 'Published to Trending in the main app.'
-          : 'Trending post saved as draft.',
+        editingId ? 'Trending entry updated.' : 'Added to Trending in the main app.',
         'success'
       );
       resetForm();
       await load();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Unable to save trending post.');
+      setFormError(err instanceof Error ? err.message : 'Unable to save trending entry.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleToggleStatus = async (item: TrendingRecord) => {
-    const nextStatus: ContentStatus = item.status === 'published' ? 'draft' : 'published';
+    const nextStatus: ContentStatus = item.is_active ? 'draft' : 'published';
     setBusyId(item.id);
     try {
-      await updateTrendingStatus(item.id, item.title, nextStatus, admin.email);
+      await updateTrendingStatus(item.id, item.title, nextStatus, admin);
       onNotify(
         nextStatus === 'published'
           ? `"${item.title}" is now live in Trending.`
-          : `"${item.title}" moved to draft.`,
+          : `"${item.title}" hidden from Trending.`,
         'success'
       );
       await load();
@@ -169,10 +169,10 @@ export function TrendingView({ admin, onNotify }: TrendingViewProps) {
       await deleteTrendingItem(deleteTarget.id, deleteTarget.title, admin.email);
       if (editingId === deleteTarget.id) resetForm();
       setDeleteTarget(null);
-      onNotify('Trending item deleted.', 'success');
+      onNotify('Trending entry removed.', 'success');
       await load();
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Failed to delete trending item.', 'error');
+      onNotify(err instanceof Error ? err.message : 'Failed to delete trending entry.', 'error');
     } finally {
       setBusyId(null);
     }
@@ -181,21 +181,18 @@ export function TrendingView({ admin, onNotify }: TrendingViewProps) {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
-      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      if (activeFilter === 'active' && !item.is_active) return false;
+      if (activeFilter === 'inactive' && item.is_active) return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
-        item.summary.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        (item.tag ?? '').toLowerCase().includes(q)
+        item.target_type.toLowerCase().includes(q) ||
+        item.target_id.toLowerCase().includes(q)
       );
     });
-  }, [items, search, statusFilter]);
+  }, [items, search, activeFilter]);
 
-  const publishedCount = useMemo(
-    () => items.filter((i) => i.status === 'published').length,
-    [items]
-  );
+  const activeCount = useMemo(() => items.filter((i) => i.is_active).length, [items]);
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
@@ -208,10 +205,11 @@ export function TrendingView({ admin, onNotify }: TrendingViewProps) {
             </span>
             <div>
               <h2 className="text-xl font-bold text-ink">
-                {editingId ? 'Edit trending post' : 'Post to Trending'}
+                {editingId ? 'Edit trending entry' : 'Add to Trending'}
               </h2>
               <p className="mt-1 text-sm text-ink-muted">
-                Publish highlights, hot topics, and featured moments reflected in the main TechTotsGen app.
+                Feature existing videos, events, resources, posts, or challenges in the main
+                app’s Trending feed.
               </p>
             </div>
           </div>
@@ -221,7 +219,7 @@ export function TrendingView({ admin, onNotify }: TrendingViewProps) {
               onClick={resetForm}
               className="shrink-0 text-xs font-semibold text-primary hover:underline"
             >
-              New post
+              New entry
             </button>
           )}
         </div>
@@ -233,126 +231,113 @@ export function TrendingView({ admin, onNotify }: TrendingViewProps) {
         )}
 
         <div className="mt-6 space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="trend-title" className="block text-sm font-medium text-ink">
-              Headline <span className="text-danger">*</span>
-            </label>
-            <input
-              id="trend-title"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Winter Robotics Showcase Hits 500 Builds"
-              className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
-            />
-          </div>
-
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <label htmlFor="trend-category" className="block text-sm font-medium text-ink">
-                Category
+              <label htmlFor="trend-type" className="block text-sm font-medium text-ink">
+                Content type
               </label>
               <select
-                id="trend-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as TrendingCategory)}
+                id="trend-type"
+                value={targetType}
+                onChange={(e) => setTargetType(e.target.value)}
                 className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
               >
-                {TRENDING_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
+                {TARGET_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
                   </option>
                 ))}
               </select>
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="trend-tag" className="block text-sm font-medium text-ink">
-                Tag
-              </label>
-              <div className="relative">
-                <Hash className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-ink-subtle" />
-                <input
-                  id="trend-tag"
-                  type="text"
-                  value={tag}
-                  onChange={(e) => setTag(e.target.value)}
-                  placeholder="Robotics"
-                  className="h-10 w-full rounded-lg border border-border bg-surface pr-3 pl-8 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="trend-priority" className="block text-sm font-medium text-ink">
-                Priority rank
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="trend-target" className="block text-sm font-medium text-ink">
+                Content ID <span className="text-danger">*</span>
               </label>
               <input
-                id="trend-priority"
-                type="number"
-                min={0}
-                max={999}
-                value={priority}
-                onChange={(e) => setPriority(e.target.value)}
-                className="tabular-nums h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+                id="trend-target"
+                type="text"
+                value={targetId}
+                onChange={(e) => setTargetId(e.target.value)}
+                placeholder="Paste the video, event, resource, or post ID"
+                className="h-10 w-full rounded-lg border border-border bg-surface px-3 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="trend-summary" className="block text-sm font-medium text-ink">
-              Summary <span className="text-danger">*</span>
-            </label>
-            <textarea
-              id="trend-summary"
-              rows={4}
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder="Write a crisp summary learners will see in the Trending feed..."
-              className="w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
-            />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <label htmlFor="trend-order" className="block text-sm font-medium text-ink">
+                Sort order
+              </label>
+              <input
+                id="trend-order"
+                type="number"
+                min={0}
+                max={999}
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                className="tabular-nums h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+              />
+              <p className="text-xs text-ink-subtle">Lower numbers appear first.</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="trend-starts" className="block text-sm font-medium text-ink">
+                Starts at <span className="font-normal text-ink-subtle">(optional)</span>
+              </label>
+              <input
+                id="trend-starts"
+                type="datetime-local"
+                value={startsAt}
+                onChange={(e) => setStartsAt(e.target.value)}
+                className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="trend-ends" className="block text-sm font-medium text-ink">
+                Ends at <span className="font-normal text-ink-subtle">(optional)</span>
+              </label>
+              <input
+                id="trend-ends"
+                type="datetime-local"
+                value={endsAt}
+                onChange={(e) => setEndsAt(e.target.value)}
+                className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+              />
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="trend-link" className="block text-sm font-medium text-ink">
-              Destination link <span className="font-normal text-ink-subtle">(optional)</span>
-            </label>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink">
             <input
-              id="trend-link"
-              type="url"
-              value={linkUrl}
-              onChange={(e) => setLinkUrl(e.target.value)}
-              placeholder="https://..."
-              className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="h-4 w-4 rounded border-border accent-primary"
             />
-          </div>
-
-          <FileUploadField
-            label="Cover image"
-            value={mediaUrl}
-            onChange={setMediaUrl}
-            bucket="images"
-            folder="trending"
-            accept="image/*"
-          />
+            <span>Show in Trending now</span>
+          </label>
 
           <div className="flex flex-col-reverse gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end">
+            {editingId && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={resetForm}
+                className="h-10 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-low disabled:opacity-60"
+              >
+                Cancel
+              </button>
+            )}
             <button
               type="button"
               disabled={saving}
-              onClick={() => handleSave('draft')}
-              className="h-10 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-low disabled:opacity-60"
-            >
-              Save draft
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => handleSave('published')}
+              onClick={handleSave}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
             >
               <Flame className="h-4 w-4" strokeWidth={1.9} />
-              {saving ? 'Publishing…' : editingId ? 'Save & publish' : 'Publish to Trending'}
+              {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add to Trending'}
             </button>
           </div>
         </div>
@@ -363,7 +348,7 @@ export function TrendingView({ admin, onNotify }: TrendingViewProps) {
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="text-lg font-bold text-ink">Currently trending</h3>
           <span className="tabular-nums text-xs font-medium text-ink-muted">
-            {publishedCount} live
+            {activeCount} active
           </span>
         </div>
 
@@ -379,13 +364,13 @@ export function TrendingView({ admin, onNotify }: TrendingViewProps) {
             />
           </div>
           <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as 'all' | ContentStatus)}
+            value={activeFilter}
+            onChange={(e) => setActiveFilter(e.target.value as 'all' | 'active' | 'inactive')}
             className="h-9 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-ink focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
           >
             <option value="all">All</option>
-            <option value="published">Published</option>
-            <option value="draft">Draft</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
           </select>
         </div>
 
@@ -396,105 +381,83 @@ export function TrendingView({ admin, onNotify }: TrendingViewProps) {
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={<Flame className="h-5 w-5" />}
-            title="No trending posts yet"
+            title="No trending entries yet"
             description={
               items.length === 0
-                ? 'Publish your first highlight to feature it in the main app’s Trending feed.'
-                : 'No trending items match your current filter.'
+                ? 'Feature your first video, event, or post to show it in the main app’s Trending feed.'
+                : 'No trending entries match your current filter.'
             }
           />
         ) : (
           <div className="space-y-3">
             {filtered.map((item) => {
-              const safeUrl = safeLinkUrl(item.link_url);
               const isBusy = busyId === item.id;
               return (
                 <article
                   key={item.id}
-                  className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+                  className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]"
                 >
-                  {item.media_url && (
-                    <img
-                      src={item.media_url}
-                      alt={item.title}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="h-32 w-full object-cover"
-                    />
-                  )}
-                  <div className="p-4">
-                    <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(item)}
+                      className="text-left text-sm font-bold text-ink hover:text-primary"
+                    >
+                      {item.title}
+                    </button>
+                    <StatusBadge status={item.is_active ? 'active' : 'Inactive'} />
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
+                    <span>{targetTypeLabel(item.target_type)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono">{item.target_id}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">Order {item.sort_order}</span>
+                  </div>
+
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
+                    <span className="tabular-nums">Added {formatShortDate(item.created_at)}</span>
+                    {item.starts_at && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">
+                          From {formatShortDate(item.starts_at)}
+                        </span>
+                      </>
+                    )}
+                    {item.ends_at && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">Until {formatShortDate(item.ends_at)}</span>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-3 text-xs font-semibold">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleToggleStatus(item)}
+                      className="text-primary hover:underline disabled:opacity-50"
+                    >
+                      {item.is_active ? 'Hide from Trending' : 'Show in Trending'}
+                    </button>
+                    <div className="flex items-center gap-4">
                       <button
                         type="button"
                         onClick={() => startEdit(item)}
-                        className="text-left text-sm font-bold text-ink hover:text-primary"
+                        className="text-ink hover:underline"
                       >
-                        {item.title}
+                        Edit
                       </button>
-                      <StatusBadge status={item.status} />
-                    </div>
-
-                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">
-                      {item.summary}
-                    </p>
-
-                    <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
-                      <span>{item.category}</span>
-                      {item.tag && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-medium text-primary">{item.tag}</span>
-                        </>
-                      )}
-                      {item.priority > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">Rank {item.priority}</span>
-                        </>
-                      )}
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">
-                        {formatShortDate(item.published_at || item.created_at)}
-                      </span>
-                    </div>
-
-                    {safeUrl && (
-                      <a
-                        href={safeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                      >
-                        Open link
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
-
-                    <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-3 text-xs font-semibold">
                       <button
                         type="button"
-                        disabled={isBusy}
-                        onClick={() => handleToggleStatus(item)}
-                        className="text-primary hover:underline disabled:opacity-50"
+                        onClick={() => setDeleteTarget(item)}
+                        className="text-danger hover:underline"
                       >
-                        {item.status === 'published' ? 'Move to draft' : 'Publish'}
+                        Delete
                       </button>
-                      <div className="flex items-center gap-4">
-                        <button
-                          type="button"
-                          onClick={() => startEdit(item)}
-                          className="text-ink hover:underline"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(item)}
-                          className="text-danger hover:underline"
-                        >
-                          Delete
-                        </button>
-                      </div>
                     </div>
                   </div>
                 </article>
@@ -506,8 +469,8 @@ export function TrendingView({ admin, onNotify }: TrendingViewProps) {
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete trending post?"
-        description={`This will permanently remove "${deleteTarget?.title ?? ''}" from Trending.`}
+        title="Delete trending entry?"
+        description={`This will remove "${deleteTarget?.title ?? ''}" from Trending.`}
         confirmLabel="Delete"
         busy={Boolean(deleteTarget && busyId === deleteTarget.id)}
         onConfirm={handleConfirmDelete}

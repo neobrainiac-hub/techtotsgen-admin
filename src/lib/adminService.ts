@@ -17,7 +17,6 @@ import type {
   ResourceType,
   SupportTicketRecord,
   TicketStatus,
-  TrendingCategory,
   TrendingRecord,
   UserRecord,
   UserStatus,
@@ -664,191 +663,279 @@ export async function deleteAnnouncement(id: string, title: string, actorEmail?:
 }
 
 // ---------- Trending ----------
-const VALID_TRENDING_CATEGORIES: TrendingCategory[] = [
-  'Highlight',
-  'Challenge',
-  'Video',
-  'Event',
-  'Project',
-  'News',
-  'Topic',
-];
+// public.trending_content references existing content instead of storing copy:
+// (id, target_type, target_id, sort_order, is_active, starts_at, ends_at, created_by, created_at).
+// Titles are resolved from the referenced row when that table is readable.
+const TRENDING_TARGET_TABLES: Record<string, keyof typeof SUPABASE_TABLES> = {
+  video: 'videos',
+  videos: 'videos',
+  event: 'events',
+  events: 'events',
+  resource: 'resources',
+  resources: 'resources',
+  learning_resource: 'resources',
+  learning_resources: 'resources',
+  post: 'posts',
+  posts: 'posts',
+  challenge: 'challenges',
+  challenges: 'challenges',
+};
+
+function normalizeTargetType(raw: unknown): string {
+  return String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+}
 
 function normalizeTrendingRow(row: Record<string, unknown>): TrendingRecord {
-  const rawCategory = typeof row.category === 'string' ? row.category.trim() : 'Highlight';
-  const matchedCategory = VALID_TRENDING_CATEGORIES.find(
-    (c) => c.toLowerCase() === rawCategory.toLowerCase()
-  );
-
-  const summaryCandidate = row.summary ?? row.description ?? row.message ?? row.content ?? row.body ?? '';
-  const mediaCandidate = row.media_url ?? row.image_url ?? row.banner_url ?? row.thumbnail_url ?? null;
-  const linkCandidate = row.link_url ?? row.url ?? row.action_url ?? null;
-  const rawStatus = String(row.status ?? '').trim().toLowerCase();
-  const isPublished =
-    rawStatus === 'published' ||
-    rawStatus === 'active' ||
-    rawStatus === 'live' ||
-    (rawStatus === '' && row.is_published !== false && row.published !== false);
-
+  const sortOrder = Number(row.sort_order);
   return {
     id: String(row.id ?? ''),
-    title: typeof row.title === 'string' && row.title.trim() ? row.title.trim() : 'Untitled trending item',
-    summary: typeof summaryCandidate === 'string' ? summaryCandidate : '',
-    category: matchedCategory ?? 'Highlight',
-    tag: typeof row.tag === 'string' && row.tag.trim() ? row.tag.trim() : null,
-    media_url: typeof mediaCandidate === 'string' && mediaCandidate.trim() ? mediaCandidate.trim() : null,
-    link_url: typeof linkCandidate === 'string' && linkCandidate.trim() ? linkCandidate.trim() : null,
-    priority: Number.isFinite(Number(row.priority)) ? Number(row.priority) : 0,
-    status: isPublished ? 'published' : 'draft',
-    published_at: typeof row.published_at === 'string' ? row.published_at : null,
+    target_type: normalizeTargetType(row.target_type) || 'unknown',
+    target_id: String(row.target_id ?? ''),
+    title: '',
+    sort_order: Number.isFinite(sortOrder) ? sortOrder : 0,
+    is_active: row.is_active !== false,
+    starts_at: typeof row.starts_at === 'string' ? row.starts_at : null,
+    ends_at: typeof row.ends_at === 'string' ? row.ends_at : null,
+    created_by: typeof row.created_by === 'string' ? row.created_by : null,
     created_at: typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
-    updated_at: typeof row.updated_at === 'string' ? row.updated_at : undefined,
   };
+}
+
+function trendingFallbackTitle(row: TrendingRecord): string {
+  const shortId = row.target_id ? row.target_id.slice(0, 8) : 'no id';
+  return `${row.target_type} · ${shortId}`;
+}
+
+async function resolveTrendingTitles(rows: TrendingRecord[]): Promise<Map<string, string>> {
+  const titles = new Map<string, string>();
+  const idsByTable = new Map<keyof typeof SUPABASE_TABLES, string[]>();
+  for (const row of rows) {
+    const tableKey = TRENDING_TARGET_TABLES[row.target_type];
+    if (!tableKey || !row.target_id) continue;
+    const list = idsByTable.get(tableKey) ?? [];
+    list.push(row.target_id);
+    idsByTable.set(tableKey, list);
+  }
+
+  const client = requireSupabase();
+  await Promise.all(
+    Array.from(idsByTable.entries()).map(async ([tableKey, ids]) => {
+      try {
+        const { data, error } = await client
+          .from(SUPABASE_TABLES[tableKey])
+          .select('*')
+          .in('id', Array.from(new Set(ids)));
+        if (error || !data) return;
+        for (const raw of data as Array<Record<string, unknown>>) {
+          const candidate = raw.title ?? raw.content ?? raw.subject ?? raw.name;
+          if (typeof raw.id === 'string' && typeof candidate === 'string' && candidate.trim()) {
+            titles.set(raw.id, candidate.trim().slice(0, 160));
+          }
+        }
+      } catch {
+        // Unreadable or absent target table: keep the reference label instead.
+      }
+    })
+  );
+  return titles;
 }
 
 export async function fetchTrendingItems(): Promise<TrendingRecord[]> {
   const client = requireSupabase();
-  let { data, error } = await client
+  const { data, error } = await client
     .from(SUPABASE_TABLES.trending)
     .select('*')
-    .order('priority', { ascending: false })
+    .order('sort_order', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: false });
-
-  if (
-    error &&
-    (error.code === '42703' || (error.message ?? '').toLowerCase().includes('priority'))
-  ) {
-    const fallback = await client
-      .from(SUPABASE_TABLES.trending)
-      .select('*')
-      .order('created_at', { ascending: false });
-    data = fallback.data;
-    error = fallback.error;
-  }
 
   if (error) {
     throw toSupabaseError(error, `Could not load "${SUPABASE_TABLES.trending}"`);
   }
 
-  return ((data ?? []) as Array<Record<string, unknown>>)
-    .map(normalizeTrendingRow)
-    .sort((a, b) => {
-      if (b.priority !== a.priority) return b.priority - a.priority;
-      return b.created_at.localeCompare(a.created_at);
-    });
+  const rows = ((data ?? []) as Array<Record<string, unknown>>).map(normalizeTrendingRow);
+  const titles = await resolveTrendingTitles(rows);
+  return rows.map((row) => ({
+    ...row,
+    title: titles.get(row.target_id) || trendingFallbackTitle(row),
+  }));
 }
 
 export interface TrendingInput {
-  title: string;
-  summary: string;
-  category: TrendingCategory;
-  tag?: string | null;
-  media_url?: string | null;
-  link_url?: string | null;
-  priority: number;
-  status: ContentStatus;
+  target_type: string;
+  target_id: string;
+  sort_order: number;
+  is_active: boolean;
+  starts_at?: string | null;
+  ends_at?: string | null;
 }
 
 export async function saveTrendingItem(
   input: TrendingInput,
   id?: string,
-  actorEmail?: string | null
+  actor?: { id?: string | null; email?: string | null }
 ): Promise<TrendingRecord> {
   const client = requireSupabase();
-  const title = sanitizeText(input.title, 160);
-  const summary = sanitizeText(input.summary, 2000);
-  if (!title || !summary) {
-    throw new Error('Trending title and summary are required.');
+  const targetType = normalizeTargetType(input.target_type);
+  const targetId = sanitizeText(input.target_id, 64);
+  if (!targetType || !targetId) {
+    throw new Error('Choose a content type and paste the ID of the content to feature.');
   }
-
-  const rawTag = sanitizeText(input.tag, 48).replace(/\s+/g, '');
-  const normalizedTag = rawTag ? (rawTag.startsWith('#') ? rawTag : `#${rawTag}`) : null;
-  const priority = Number.isFinite(Number(input.priority))
-    ? Math.max(0, Math.min(999, Math.round(Number(input.priority))))
+  const sortOrder = Number.isFinite(Number(input.sort_order))
+    ? Math.round(Number(input.sort_order))
     : 0;
 
   const payload = {
-    title,
-    summary,
-    category: input.category,
-    tag: normalizedTag,
-    media_url: normalizeUrlOrNull(input.media_url),
-    link_url: normalizeUrlOrNull(input.link_url),
-    priority,
-    status: input.status,
-    published_at: input.status === 'published' ? new Date().toISOString() : null,
-    updated_at: new Date().toISOString(),
+    target_type: targetType,
+    target_id: targetId,
+    sort_order: sortOrder,
+    is_active: Boolean(input.is_active),
+    starts_at: input.starts_at || null,
+    ends_at: input.ends_at || null,
   };
 
-  if (id) {
-    const { data, error } = await client
-      .from(SUPABASE_TABLES.trending)
-      .update(payload)
-      .eq('id', id)
-      .select()
-      .single();
-    if (error) throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.trending}"`);
-    await logActivity(
-      'Trending',
-      `${payload.status === 'published' ? 'Published' : 'Updated'} trending "${payload.title}"`,
-      actorEmail
-    );
-    return normalizeTrendingRow(data as Record<string, unknown>);
-  }
-
-  const { data, error } = await client
-    .from(SUPABASE_TABLES.trending)
-    .insert(payload)
-    .select()
-    .single();
+  const query = id
+    ? client.from(SUPABASE_TABLES.trending).update(payload).eq('id', id)
+    : client
+        .from(SUPABASE_TABLES.trending)
+        .insert({ ...payload, created_by: actor?.id ?? null });
+  const { data, error } = await query.select().single();
   if (error) throw toSupabaseError(error, `Could not save to "${SUPABASE_TABLES.trending}"`);
+
+  const row = normalizeTrendingRow(data as Record<string, unknown>);
+  const titles = await resolveTrendingTitles([row]);
   await logActivity(
     'Trending',
-    `${payload.status === 'published' ? 'Published' : 'Saved draft'} trending "${payload.title}"`,
-    actorEmail
+    `${payload.is_active ? 'Featured' : 'Saved'} ${row.target_type} ${row.target_id} in Trending`,
+    actor?.email
   );
-  return normalizeTrendingRow(data as Record<string, unknown>);
+  return { ...row, title: titles.get(row.target_id) || trendingFallbackTitle(row) };
 }
 
 export async function updateTrendingStatus(
   id: string,
-  title: string,
+  label: string,
   status: ContentStatus,
-  actorEmail?: string | null
+  actor?: { email?: string | null }
 ) {
   const client = requireSupabase();
   const { error } = await client
     .from(SUPABASE_TABLES.trending)
-    .update({
-      status,
-      published_at: status === 'published' ? new Date().toISOString() : null,
-      updated_at: new Date().toISOString(),
-    })
+    .update({ is_active: status === 'published' })
     .eq('id', id);
   if (error) throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.trending}"`);
   await logActivity(
     'Trending',
-    `${status === 'published' ? 'Published' : 'Unpublished'} trending "${title}"`,
-    actorEmail
+    `${status === 'published' ? 'Activated' : 'Deactivated'} trending item "${label}"`,
+    actor?.email
   );
 }
 
-export async function deleteTrendingItem(id: string, title: string, actorEmail?: string | null) {
+export async function deleteTrendingItem(
+  id: string,
+  label: string,
+  actorEmail?: string | null
+) {
   const client = requireSupabase();
   const { error } = await client.from(SUPABASE_TABLES.trending).delete().eq('id', id);
   if (error) throw toSupabaseError(error, `Could not delete from "${SUPABASE_TABLES.trending}"`);
-  await logActivity('Trending', `Deleted trending "${title}"`, actorEmail);
+  await logActivity('Trending', `Deleted trending item "${label}"`, actorEmail);
 }
 
 // ---------- Notifications ----------
+// The live public.notifications table is a per-user feed:
+// (id, user_id, actor_id, title, type, is_read, created_at).
+// It has no message/audience/status columns, so a send writes one row per recipient that
+// shares a single created_at, and the history groups those rows back into one entry.
+const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
+  'New Video',
+  'Challenge',
+  'Event',
+  'Learning Resource',
+  'Announcement',
+  'Platform Update',
+];
+
+const AUDIENCE_ROLE_MATCHERS: Record<'Students' | 'Parents' | 'Educators', string[]> = {
+  Students: ['student'],
+  Parents: ['parent'],
+  Educators: ['educat', 'teacher'],
+};
+
+function normalizeNotificationCategory(raw: unknown): string {
+  const value = String(raw ?? '').trim();
+  if (!value) return 'Notification';
+  const key = value.toLowerCase().replace(/[\s-]+/g, '_');
+  const match = NOTIFICATION_CATEGORIES.find(
+    (c) => c.toLowerCase() === value.toLowerCase() || c.toLowerCase().replace(/\s+/g, '_') === key
+  );
+  return match ?? value;
+}
+
+async function resolveAudienceUserIds(audience: AudienceType): Promise<string[]> {
+  if (audience === 'Challenge Participants') {
+    throw new Error(
+      'The shared challenges table is not present in this Supabase project, so "Challenge Participants" cannot be resolved. Pick another audience.'
+    );
+  }
+
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from(SUPABASE_TABLES.profiles)
+    .select('id, primary_role');
+  if (error) throw toSupabaseError(error, 'Could not load notification recipients');
+
+  const rows = (data ?? []) as Array<{ id?: string; primary_role?: string | null }>;
+  if (audience === 'All users') {
+    return rows.map((r) => r.id).filter((id): id is string => Boolean(id));
+  }
+
+  const needles = AUDIENCE_ROLE_MATCHERS[audience];
+  return rows
+    .filter((r) => needles.some((n) => String(r.primary_role ?? '').toLowerCase().includes(n)))
+    .map((r) => r.id)
+    .filter((id): id is string => Boolean(id));
+}
+
 export async function fetchNotifications(): Promise<NotificationRecord[]> {
   const client = requireSupabase();
   const { data, error } = await client
     .from(SUPABASE_TABLES.notifications)
-    .select('*')
-    .order('created_at', { ascending: false });
-  if (error) throw toSupabaseError(error);
-  return (data ?? []) as NotificationRecord[];
+    .select('id, user_id, actor_id, title, type, is_read, created_at')
+    .order('created_at', { ascending: false })
+    .limit(1000);
+  if (error) throw toSupabaseError(error, `Could not load "${SUPABASE_TABLES.notifications}"`);
+
+  const groups = new Map<string, NotificationRecord>();
+  for (const row of (data ?? []) as Array<Record<string, unknown>>) {
+    const createdAt = typeof row.created_at === 'string' ? row.created_at : '';
+    const title = typeof row.title === 'string' ? row.title : 'Untitled notification';
+    const key = `${title}|${String(row.type ?? '')}|${createdAt}`;
+    const rowId = String(row.id ?? '');
+
+    const existing = groups.get(key);
+    if (existing) {
+      existing.row_ids.push(rowId);
+      existing.recipient_count += 1;
+      if (row.is_read === true) existing.read_count += 1;
+      continue;
+    }
+
+    groups.set(key, {
+      id: rowId,
+      row_ids: [rowId],
+      title,
+      category: normalizeNotificationCategory(row.type),
+      recipient_count: 1,
+      read_count: row.is_read === true ? 1 : 0,
+      status: 'published',
+      sent_at: createdAt || null,
+      created_at: createdAt || new Date().toISOString(),
+    });
+  }
+  return Array.from(groups.values());
 }
 
 export interface NotificationInput {
@@ -856,45 +943,68 @@ export interface NotificationInput {
   category: NotificationCategory;
   audience: AudienceType;
   message: string;
-  publishImmediately: boolean;
 }
 
 export async function createNotification(
   input: NotificationInput,
-  actorEmail?: string | null
+  actor?: { id?: string | null; email?: string | null }
 ): Promise<NotificationRecord> {
   const client = requireSupabase();
-  const status: ContentStatus = input.publishImmediately ? 'published' : 'draft';
-  const payload = {
-    title: sanitizeText(input.title, 160),
-    category: input.category,
-    audience: input.audience,
-    message: sanitizeText(input.message, 1000),
-    status,
-    sent_at: input.publishImmediately ? new Date().toISOString() : null,
-  };
+  const title = sanitizeText(input.title, 160);
+  const message = sanitizeText(input.message, 1000);
+  if (!title) throw new Error('Notification title is required.');
 
-  if (!payload.title || !payload.message) {
-    throw new Error('Notification title and message are required.');
+  // No message column exists, so the message rides along in the title.
+  const storedTitle = (message ? `${title} — ${message}` : title).slice(0, 240);
+
+  const userIds = await resolveAudienceUserIds(input.audience);
+  if (userIds.length === 0) {
+    throw new Error(`No users match the "${input.audience}" audience.`);
   }
+
+  const sentAt = new Date().toISOString();
+  const rows = userIds.map((userId) => ({
+    user_id: userId,
+    actor_id: actor?.id ?? null,
+    title: storedTitle,
+    type: input.category,
+    is_read: false,
+    created_at: sentAt,
+  }));
 
   const { data, error } = await client
     .from(SUPABASE_TABLES.notifications)
-    .insert(payload)
-    .select()
-    .single();
-  if (error) throw toSupabaseError(error);
+    .insert(rows)
+    .select();
+  if (error) throw toSupabaseError(error, `Could not write to "${SUPABASE_TABLES.notifications}"`);
+
+  const inserted = (data ?? []) as Array<Record<string, unknown>>;
   await logActivity(
     'Notifications',
-    `${input.publishImmediately ? 'Sent' : 'Drafted'} notification "${payload.title}"`,
-    actorEmail
+    `Sent notification "${title}" to ${userIds.length} user(s)`,
+    actor?.email
   );
-  return data as NotificationRecord;
+  return {
+    id: String(inserted[0]?.id ?? ''),
+    row_ids: inserted.map((r) => String(r.id ?? '')),
+    title: storedTitle,
+    category: input.category,
+    recipient_count: inserted.length || rows.length,
+    read_count: 0,
+    status: 'published',
+    sent_at: sentAt,
+    created_at: sentAt,
+  };
 }
 
-export async function deleteNotification(id: string, title: string, actorEmail?: string | null) {
+export async function deleteNotification(
+  rowIds: string[],
+  title: string,
+  actorEmail?: string | null
+) {
+  if (rowIds.length === 0) return;
   const client = requireSupabase();
-  const { error } = await client.from(SUPABASE_TABLES.notifications).delete().eq('id', id);
+  const { error } = await client.from(SUPABASE_TABLES.notifications).delete().in('id', rowIds);
   if (error) throw toSupabaseError(error);
   await logActivity('Notifications', `Deleted notification "${title}"`, actorEmail);
 }
@@ -1292,7 +1402,7 @@ export async function fetchUnreadNotificationCount(sinceIso: string | null): Pro
     let query = client
       .from(SUPABASE_TABLES.notifications)
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'published');
+      .eq('is_read', false);
     if (sinceIso) {
       query = query.gt('created_at', sinceIso);
     }

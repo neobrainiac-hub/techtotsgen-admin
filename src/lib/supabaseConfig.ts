@@ -12,7 +12,7 @@ export const SUPABASE_TABLES = {
   resources: import.meta.env.VITE_SB_TABLE_RESOURCES || 'learning_resources',
   events: import.meta.env.VITE_SB_TABLE_EVENTS || 'events',
   announcements: import.meta.env.VITE_SB_TABLE_ANNOUNCEMENTS || 'announcements',
-  trending: import.meta.env.VITE_SB_TABLE_TRENDING || 'trending',
+  trending: import.meta.env.VITE_SB_TABLE_TRENDING || 'trending_content',
   posts: import.meta.env.VITE_SB_TABLE_POSTS || 'posts',
   notifications: import.meta.env.VITE_SB_TABLE_NOTIFICATIONS || 'notifications',
   tickets: import.meta.env.VITE_SB_TABLE_TICKETS || 'support_tickets',
