@@ -237,6 +237,37 @@ export interface UploadResult {
   sizeLabel: string;
 }
 
+const EXTENSION_MIME_MAP: Record<string, string> = {
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  m4v: 'video/mp4',
+  ogg: 'video/ogg',
+  ogv: 'video/ogg',
+  mkv: 'video/x-matroska',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  avif: 'image/avif',
+  svg: 'image/svg+xml',
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  txt: 'text/plain',
+  csv: 'text/csv',
+};
+
+function inferMimeType(file: File): string {
+  const rawType = (file.type || '').trim().toLowerCase();
+  if (rawType && rawType !== 'application/octet-stream') return rawType;
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  return EXTENSION_MIME_MAP[ext] ?? rawType;
+}
+
 export async function uploadToSupabaseStorage(
   bucketKey: StorageBucketKey,
   folder: string,
@@ -249,12 +280,15 @@ export async function uploadToSupabaseStorage(
     throw new Error(`File exceeds the limit for ${bucketKey} (${limit.label}).`);
   }
 
+  const resolvedMime = inferMimeType(file);
   const mimeOk =
-    limit.allowedMimePrefixes.some((prefix) => file.type.startsWith(prefix)) ||
-    limit.allowedExactMimes.includes(file.type);
+    limit.allowedMimePrefixes.some((prefix) => resolvedMime.startsWith(prefix)) ||
+    limit.allowedExactMimes.includes(resolvedMime);
 
   if (!mimeOk) {
-    throw new Error(`Unsupported file type (${file.type || 'unknown'}). Allowed: ${limit.label}.`);
+    throw new Error(
+      `Unsupported file type (${resolvedMime || 'unknown'}). Allowed: ${limit.label}.`
+    );
   }
 
   const safeBaseName = file.name
@@ -275,11 +309,27 @@ export async function uploadToSupabaseStorage(
   const { error: uploadError } = await client.storage.from(bucketName).upload(objectPath, file, {
     cacheControl: '3600',
     upsert: false,
-    contentType: file.type,
+    contentType: resolvedMime || undefined,
   });
 
   if (uploadError) {
-    throw new Error(`Storage upload failed (${bucketName}): ${uploadError.message}`);
+    const rawMsg = uploadError.message || 'Upload rejected by storage backend.';
+    const lower = rawMsg.toLowerCase();
+    let hint = '';
+    if (lower.includes('bucket not found')) {
+      const envName =
+        bucketKey === 'eventBanners'
+          ? 'VITE_SB_BUCKET_EVENT_BANNERS'
+          : `VITE_SB_BUCKET_${bucketKey.toUpperCase()}`;
+      hint = ` Create the public "${bucketName}" bucket in Supabase Storage (or set ${envName}).`;
+    } else if (lower.includes('row-level security') || lower.includes('unauthorized') || lower.includes('403')) {
+      hint = ` Check storage.objects INSERT policy on bucket "${bucketName}" and ensure is_admin() checks public.profiles.platform_role = 'admin'.`;
+    } else if (lower.includes('mime') || lower.includes('type')) {
+      hint = ` Verify the "${bucketName}" bucket allows ${resolvedMime || 'this file type'}.`;
+    } else if (lower.includes('size') || lower.includes('payload') || lower.includes('too large')) {
+      hint = ` Check the "${bucketName}" bucket file size limit in Supabase Storage.`;
+    }
+    throw new Error(`Storage upload failed (${bucketName}): ${rawMsg}${hint}`);
   }
 
   const { data } = client.storage.from(bucketName).getPublicUrl(objectPath);

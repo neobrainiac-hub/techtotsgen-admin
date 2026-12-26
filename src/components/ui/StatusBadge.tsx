@@ -23,6 +23,10 @@ const STYLE_MAP: Record<string, { label: string; className: string }> = {
     label: 'Draft',
     className: 'bg-draft-bg text-draft-ink',
   },
+  inactive: {
+    label: 'Inactive',
+    className: 'bg-draft-bg text-draft-ink',
+  },
   closed: {
     label: 'Closed',
     className: 'bg-draft-bg text-draft-ink',

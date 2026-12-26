@@ -24,9 +24,17 @@ export const SUPABASE_BUCKETS = {
   videos: import.meta.env.VITE_SB_BUCKET_VIDEOS || 'videos',
   images: import.meta.env.VITE_SB_BUCKET_IMAGES || 'images',
   resources: import.meta.env.VITE_SB_BUCKET_RESOURCES || 'resources',
+  eventBanners: import.meta.env.VITE_SB_BUCKET_EVENT_BANNERS || 'resource-files',
 } as const;
 
 export type StorageBucketKey = keyof typeof SUPABASE_BUCKETS;
+
+const IMAGE_UPLOAD_LIMIT = {
+  maxBytes: 8 * 1024 * 1024,
+  allowedMimePrefixes: ['image/'],
+  allowedExactMimes: [],
+  label: 'PNG, JPG, or WebP up to 8 MB',
+};
 
 export const UPLOAD_LIMITS: Record<
   StorageBucketKey,
@@ -38,12 +46,8 @@ export const UPLOAD_LIMITS: Record<
     allowedExactMimes: [],
     label: 'MP4, WebM, or MOV up to 250 MB',
   },
-  images: {
-    maxBytes: 8 * 1024 * 1024,
-    allowedMimePrefixes: ['image/'],
-    allowedExactMimes: [],
-    label: 'PNG, JPG, or WebP up to 8 MB',
-  },
+  images: IMAGE_UPLOAD_LIMIT,
+  eventBanners: IMAGE_UPLOAD_LIMIT,
   resources: {
     maxBytes: 25 * 1024 * 1024,
     allowedMimePrefixes: [],

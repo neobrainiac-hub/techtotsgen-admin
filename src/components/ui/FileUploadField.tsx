@@ -90,7 +90,14 @@ export function FileUploadField({
       <p className="text-xs text-ink-subtle">
         Paste a URL or upload directly to Supabase Storage ({UPLOAD_LIMITS[bucket].label}).
       </p>
-      {error && <p className="text-xs font-medium text-danger">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-danger/30 bg-danger-bg px-3 py-2 text-xs font-medium text-danger-ink"
+        >
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -17,7 +17,6 @@ export type NavSection =
 export type ContentStatus = 'draft' | 'published';
 export type ChallengeStatus = 'draft' | 'active' | 'upcoming' | 'closed';
 export type ResourceType = 'pdf' | 'document' | 'link';
-export type EventStatus = 'draft' | 'upcoming' | 'completed' | 'cancelled';
 export type AudienceType =
   | 'All users'
   | 'Students'
@@ -35,14 +34,7 @@ export type TicketStatus = 'open' | 'in_progress' | 'resolved';
 export type UserStatus = 'active' | 'pending' | 'suspended';
 export type PlatformRole = 'user' | 'moderator' | 'admin';
 export type PostStatus = 'published' | 'restricted' | 'flagged' | 'hidden' | 'removed' | 'draft';
-export type TrendingCategory =
-  | 'Highlight'
-  | 'Challenge'
-  | 'Video'
-  | 'Event'
-  | 'Project'
-  | 'News'
-  | 'Topic';
+export type TrendingTargetType = 'post' | 'video';
 
 export interface AdminProfile {
   id: string;
@@ -101,18 +93,17 @@ export interface LearningResourceRecord {
 
 export interface EventRecord {
   id: string;
+  organizer_id: string | null;
   title: string;
   description: string;
-  event_date: string;
-  event_time: string | null;
-  venue: string | null;
-  meeting_url: string | null;
-  registration_url: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  location_label: string | null;
+  capacity: number | null;
   banner_url: string | null;
-  registered_count: number;
-  status: EventStatus;
+  category: string | null;
+  schedule_json: unknown | null;
   created_at: string;
-  updated_at?: string;
 }
 
 export interface AnnouncementRecord {
@@ -126,29 +117,31 @@ export interface AnnouncementRecord {
   updated_at?: string;
 }
 
-export interface TrendingRecord {
+export interface TrendingContentRecord {
   id: string;
-  target_type: string;
+  target_type: TrendingTargetType;
   target_id: string;
-  /** Resolved from the referenced content row when it can be read. */
-  title: string;
   sort_order: number;
   is_active: boolean;
   starts_at: string | null;
   ends_at: string | null;
   created_by: string | null;
   created_at: string;
+  /** Resolved metadata from public.posts or public.videos */
+  target_title: string;
+  target_subtitle: string | null;
+  target_thumbnail_url: string | null;
+  target_media_url: string | null;
+  target_media_type: 'image' | 'video' | 'link' | null;
+  target_missing?: boolean;
 }
 
 export interface NotificationRecord {
-  /** First underlying row id of the grouped send. */
   id: string;
-  /** Every per-user row that belongs to this send. */
-  row_ids: string[];
   title: string;
-  category: string;
-  recipient_count: number;
-  read_count: number;
+  message: string;
+  category: NotificationCategory;
+  audience: AudienceType;
   status: ContentStatus;
   sent_at: string | null;
   created_at: string;
