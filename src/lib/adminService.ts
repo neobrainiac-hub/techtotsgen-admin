@@ -618,14 +618,17 @@ export async function deleteEvent(id: string, title: string, actorEmail?: string
   await logActivity('Events', `Deleted event "${title}"`, actorEmail);
 }
 
-// ---------- Announcements ----------
+// ---------- Announcements (public.announcements) ----------
+const ANNOUNCEMENT_COLUMNS =
+  'id, title, message, audience, status, published_at, created_at, updated_at';
+
 export async function fetchAnnouncements(): Promise<AnnouncementRecord[]> {
   const client = requireSupabase();
   const { data, error } = await client
     .from(SUPABASE_TABLES.announcements)
-    .select('*')
+    .select(ANNOUNCEMENT_COLUMNS)
     .order('created_at', { ascending: false });
-  if (error) throw toSupabaseError(error);
+  if (error) throw toSupabaseError(error, `Could not load "${SUPABASE_TABLES.announcements}"`);
   return (data ?? []) as AnnouncementRecord[];
 }
 
@@ -642,13 +645,14 @@ export async function saveAnnouncement(
   actorEmail?: string | null
 ): Promise<AnnouncementRecord> {
   const client = requireSupabase();
+  const nowIso = new Date().toISOString();
   const payload = {
     title: sanitizeText(input.title, 160),
     message: sanitizeText(input.message, 3000),
     audience: input.audience,
     status: input.status,
-    published_at: input.status === 'published' ? new Date().toISOString() : null,
-    updated_at: new Date().toISOString(),
+    published_at: input.status === 'published' ? nowIso : null,
+    updated_at: nowIso,
   };
 
   if (!payload.title || !payload.message) {
@@ -660,9 +664,9 @@ export async function saveAnnouncement(
       .from(SUPABASE_TABLES.announcements)
       .update(payload)
       .eq('id', id)
-      .select()
+      .select(ANNOUNCEMENT_COLUMNS)
       .single();
-    if (error) throw toSupabaseError(error);
+    if (error) throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.announcements}"`);
     await logActivity(
       'Announcements',
       `${payload.status === 'published' ? 'Published' : 'Saved draft'} announcement "${payload.title}"`,
@@ -674,9 +678,11 @@ export async function saveAnnouncement(
   const { data, error } = await client
     .from(SUPABASE_TABLES.announcements)
     .insert(payload)
-    .select()
+    .select(ANNOUNCEMENT_COLUMNS)
     .single();
-  if (error) throw toSupabaseError(error);
+  if (error) {
+    throw toSupabaseError(error, `Could not create announcement in "${SUPABASE_TABLES.announcements}"`);
+  }
   await logActivity(
     'Announcements',
     `${payload.status === 'published' ? 'Published' : 'Saved draft'} announcement "${payload.title}"`,
@@ -687,8 +693,11 @@ export async function saveAnnouncement(
 
 export async function deleteAnnouncement(id: string, title: string, actorEmail?: string | null) {
   const client = requireSupabase();
+  if (!id) {
+    throw new Error('Announcement ID is required to delete.');
+  }
   const { error } = await client.from(SUPABASE_TABLES.announcements).delete().eq('id', id);
-  if (error) throw toSupabaseError(error);
+  if (error) throw toSupabaseError(error, `Could not delete from "${SUPABASE_TABLES.announcements}"`);
   await logActivity('Announcements', `Deleted announcement "${title}"`, actorEmail);
 }
 
