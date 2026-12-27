@@ -109,7 +109,7 @@ export function BottomNav({
                 {showUnreadDot && (
                   <span
                     aria-label={`${unreadNotificationCount} unread notifications`}
-                    className={`absolute h-2 w-2 rounded-full bg-primary-container ring-2 ring-white/85 dark:ring-[#0b1929] ${
+                    className={`absolute h-2 w-2 rounded-full bg-primary-container ring-2 ring-white/85 dark:ring-[#14161a] ${
                       showTicketBadge ? 'bottom-0 right-1' : 'top-0.5 right-2'
                     }`}
                   />

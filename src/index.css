@@ -55,54 +55,54 @@
 
 .dark {
   color-scheme: dark;
-  /* TechTots logo sky-cerulean blue palette (dark mode) */
-  --ttg-primary: #0d85c7;
-  --ttg-primary-hover: #1b9bdd;
+  /* TechTots brand cerulean softened for comfortable dark surfaces */
+  --ttg-primary: #1682bf;
+  --ttg-primary-hover: #1f92d2;
   --ttg-primary-container: #5eb6e5;
-  --ttg-primary-soft: rgba(94, 182, 229, 0.18);
+  --ttg-primary-soft: rgba(94, 182, 229, 0.12);
   --ttg-logo-blue: #5eb6e5;
   --ttg-on-primary: #ffffff;
 
-  /* Atmospheric dark ocean glass canvas & frosted surfaces */
-  --ttg-canvas: #07121f;
-  --ttg-surface: rgba(13, 30, 49, 0.52);
-  --ttg-surface-solid: rgba(10, 24, 41, 0.82);
-  --ttg-surface-low: rgba(18, 40, 66, 0.42);
-  --ttg-surface-mid: rgba(28, 57, 90, 0.52);
-  --ttg-surface-high: rgba(40, 76, 114, 0.58);
+  /* Natural matte graphite canvas & layered studio surfaces */
+  --ttg-canvas: #111315;
+  --ttg-surface: #191c20;
+  --ttg-surface-solid: rgba(27, 30, 35, 0.94);
+  --ttg-surface-low: #20242a;
+  --ttg-surface-mid: #272b33;
+  --ttg-surface-high: #30353f;
 
-  --ttg-ink: #f0f8ff;
-  --ttg-ink-muted: #b0c9de;
-  --ttg-ink-subtle: #7e9db8;
-  --ttg-border: rgba(132, 204, 242, 0.18);
-  --ttg-border-subtle: rgba(132, 204, 242, 0.1);
+  --ttg-ink: #ebedf0;
+  --ttg-ink-muted: #9da5b0;
+  --ttg-ink-subtle: #858e9a;
+  --ttg-border: rgba(255, 255, 255, 0.09);
+  --ttg-border-subtle: rgba(255, 255, 255, 0.06);
 
-  --ttg-success: #4ade80;
-  --ttg-success-bg: rgba(74, 222, 128, 0.16);
-  --ttg-success-ink: #86efac;
+  --ttg-success: #4fb884;
+  --ttg-success-bg: rgba(79, 184, 132, 0.13);
+  --ttg-success-ink: #8fd6b2;
 
-  --ttg-warning: #fb923c;
-  --ttg-warning-bg: rgba(251, 146, 60, 0.16);
-  --ttg-warning-ink: #fdba74;
+  --ttg-warning: #e09a4b;
+  --ttg-warning-bg: rgba(224, 154, 75, 0.13);
+  --ttg-warning-ink: #f0c084;
 
-  --ttg-danger: #f87171;
-  --ttg-danger-bg: rgba(248, 113, 113, 0.16);
-  --ttg-danger-ink: #fca5a5;
+  --ttg-danger: #e06c6c;
+  --ttg-danger-bg: rgba(224, 108, 108, 0.13);
+  --ttg-danger-ink: #f0a3a3;
 
-  --ttg-info-bg: rgba(94, 182, 229, 0.2);
-  --ttg-info-ink: #9bd6f5;
+  --ttg-info-bg: rgba(94, 182, 229, 0.13);
+  --ttg-info-ink: #9fd2ee;
 
-  --ttg-draft-bg: rgba(148, 163, 184, 0.16);
-  --ttg-draft-ink: #cbd5e1;
+  --ttg-draft-bg: rgba(255, 255, 255, 0.075);
+  --ttg-draft-ink: #c3cad4;
 
-  --ttg-nav-bg: rgba(9, 23, 39, 0.38);
-  --ttg-nav-border: rgba(132, 204, 242, 0.16);
-  --ttg-nav-shadow: 0 10px 36px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(164, 218, 247, 0.14);
-  --ttg-sidebar-bg: rgba(9, 23, 39, 0.34);
+  --ttg-nav-bg: rgba(20, 22, 26, 0.86);
+  --ttg-nav-border: rgba(255, 255, 255, 0.07);
+  --ttg-nav-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.55);
+  --ttg-sidebar-bg: #15171b;
 
-  --ttg-shadow-card: 0 10px 32px -12px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(164, 218, 247, 0.1), 0 0 0 1px rgba(94, 182, 229, 0.08);
-  --ttg-shadow-modal: 0 28px 64px -14px rgba(0, 0, 0, 0.74), inset 0 1px 0 rgba(164, 218, 247, 0.14), 0 0 0 1px rgba(94, 182, 229, 0.16);
-  --ttg-grid-line: rgba(94, 182, 229, 0.075);
+  --ttg-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 26px -14px rgba(0, 0, 0, 0.48);
+  --ttg-shadow-modal: 0 24px 60px -12px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --ttg-grid-line: rgba(255, 255, 255, 0.032);
 }
 
 @theme inline {
@@ -185,13 +185,17 @@
   }
 }
 
-/* Luminous logo sky-blue text/icons in dark mode while preserving white-text button contrast */
+/* Balanced cerulean text/icons in dark mode with soft legibility */
+.dark body {
+  letter-spacing: 0.005em;
+}
+
 .dark .text-primary {
-  color: #6cc2ee;
+  color: #6bbbe6;
 }
 
 .dark .hover\:text-primary:hover {
-  color: #8dd1f3;
+  color: #88cbee;
 }
 
 /* Atmospheric logo-blue glass backdrop behind every screen */
@@ -215,17 +219,38 @@
 }
 
 .dark .ttg-glass-backdrop::before {
+  background-color: var(--ttg-canvas);
   background-image:
-    radial-gradient(ellipse 68% 58% at 12% 10%, rgba(94, 182, 229, 0.22) 0%, transparent 62%),
-    radial-gradient(ellipse 56% 50% at 88% 12%, rgba(13, 133, 199, 0.20) 0%, transparent 58%),
-    radial-gradient(ellipse 65% 56% at 52% 94%, rgba(2, 127, 194, 0.18) 0%, transparent 64%),
-    radial-gradient(ellipse 44% 40% at 78% 58%, rgba(94, 182, 229, 0.10) 0%, transparent 58%);
+    radial-gradient(ellipse 85% 48% at 50% -10%, rgba(255, 255, 255, 0.032) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 42% at 15% 5%, rgba(94, 182, 229, 0.04) 0%, transparent 65%);
 }
 
-/* Automatic frosted glass blur for every surface card, table, input, and tile */
+/* Automatic frosted glass blur for light mode surface cards, tables, inputs, and tiles */
 .bg-surface {
   backdrop-filter: blur(18px) saturate(165%);
   -webkit-backdrop-filter: blur(18px) saturate(165%);
+}
+
+/* Keep dark mode surfaces matte and realistic instead of shiny plastic */
+.dark .bg-surface {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.dark .bg-surface input:not([type="checkbox"]):not([type="radio"]),
+.dark .bg-surface select,
+.dark .bg-surface textarea,
+.dark .ttg-glass-panel input:not([type="checkbox"]):not([type="radio"]),
+.dark .ttg-glass-panel select,
+.dark .ttg-glass-panel textarea {
+  background-color: #14171b;
+}
+
+.dark .bg-surface input::placeholder,
+.dark .bg-surface textarea::placeholder,
+.dark .ttg-glass-panel input::placeholder,
+.dark .ttg-glass-panel textarea::placeholder {
+  color: #6f7885;
 }
 
 /* Transparent frosted glass top navbar & mobile dock */
@@ -235,6 +260,11 @@
   box-shadow: var(--ttg-nav-shadow);
   backdrop-filter: blur(26px) saturate(190%);
   -webkit-backdrop-filter: blur(26px) saturate(190%);
+}
+
+.dark .ttg-glass-nav {
+  backdrop-filter: blur(16px) saturate(110%);
+  -webkit-backdrop-filter: blur(16px) saturate(110%);
 }
 
 /* Transparent frosted glass desktop sidebar */
@@ -247,7 +277,9 @@
 }
 
 .dark .ttg-glass-sidebar {
-  box-shadow: 6px 0 36px -14px rgba(0, 0, 0, 0.55), inset -1px 0 0 rgba(132, 204, 242, 0.1);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* Dense frosted glass for modals, drawers & popovers */
@@ -257,6 +289,11 @@
   box-shadow: var(--ttg-shadow-modal);
   backdrop-filter: blur(30px) saturate(190%);
   -webkit-backdrop-filter: blur(30px) saturate(190%);
+}
+
+.dark .ttg-glass-panel {
+  backdrop-filter: blur(18px) saturate(115%);
+  -webkit-backdrop-filter: blur(18px) saturate(115%);
 }
 
 /* Translucent glass table headers and nested inset wells inside cards/drawers/modals */
@@ -271,7 +308,9 @@ thead.bg-canvas,
 .dark thead.bg-canvas,
 .dark .ttg-glass-panel .bg-canvas,
 .dark .bg-surface .bg-canvas {
-  background-color: rgba(94, 182, 229, 0.08);
+  background-color: rgba(255, 255, 255, 0.03);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* Premium frosted glass icon tile */
@@ -296,16 +335,13 @@ thead.bg-canvas,
 }
 
 .dark .ttg-icon-badge {
-  background-image: linear-gradient(
-    145deg,
-    rgba(94, 182, 229, 0.28) 0%,
-    rgba(13, 133, 199, 0.14) 100%
-  );
-  border: 1px solid rgba(132, 204, 242, 0.24);
-  color: #79cbf3;
-  box-shadow:
-    0 6px 18px -6px rgba(2, 127, 194, 0.42),
-    inset 0 1px 0 rgba(190, 232, 252, 0.22);
+  background-image: none;
+  background-color: rgba(94, 182, 229, 0.13);
+  border: 1px solid rgba(94, 182, 229, 0.18);
+  color: #79c4ea;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* Subtle glass icon button (header actions) */
@@ -331,16 +367,19 @@ thead.bg-canvas,
 }
 
 .dark .ttg-glass-icon-btn {
-  border-color: rgba(132, 204, 242, 0.16);
-  background-color: rgba(18, 40, 66, 0.42);
-  color: #b8d3e8;
-  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(190, 232, 252, 0.12);
+  border-color: rgba(255, 255, 255, 0.08);
+  background-color: rgba(255, 255, 255, 0.045);
+  color: #aeb6c2;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .dark .ttg-glass-icon-btn:hover {
-  background-color: rgba(94, 182, 229, 0.22);
-  border-color: rgba(94, 182, 229, 0.42);
-  color: #8dd1f3;
+  background-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #ebedf0;
+  transform: none;
 }
 
 .tabular-nums {

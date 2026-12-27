@@ -39,8 +39,8 @@ export function Sidebar({
               aria-current={isActive ? 'page' : undefined}
               className={`group flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-sm transition-all duration-150 ${
                 isActive
-                  ? 'border border-white/65 bg-primary-soft font-semibold text-primary shadow-[0_6px_18px_-8px_rgba(2,127,194,0.35),inset_0_1px_0_rgba(255,255,255,0.65)] dark:border-primary-container/25 dark:shadow-[0_6px_18px_-8px_rgba(2,127,194,0.45),inset_0_1px_0_rgba(190,232,252,0.16)]'
-                  : 'border border-transparent font-medium text-ink-muted hover:border-border-subtle hover:bg-surface/40 hover:text-ink'
+                  ? 'border border-white/65 bg-primary-soft font-semibold text-primary shadow-[0_6px_18px_-8px_rgba(2,127,194,0.35),inset_0_1px_0_rgba(255,255,255,0.65)] dark:border-white/[0.08] dark:bg-white/[0.07] dark:text-ink dark:shadow-none'
+                  : 'border border-transparent font-medium text-ink-muted hover:border-border-subtle hover:bg-surface/40 hover:text-ink dark:hover:bg-white/[0.04]'
               }`}
             >
               <span className="flex items-center gap-2.5">
@@ -66,7 +66,7 @@ export function Sidebar({
       </nav>
 
       <div className="border-t border-border-subtle p-4">
-        <div className="flex items-center gap-3 rounded-xl border border-white/45 bg-surface/35 p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] dark:border-primary-container/15 dark:bg-surface/25 dark:shadow-[inset_0_1px_0_rgba(190,232,252,0.08)]">
+        <div className="flex items-center gap-3 rounded-xl border border-white/45 bg-surface/35 p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] dark:border-white/[0.07] dark:bg-white/[0.03] dark:shadow-none">
           <Avatar src={admin.avatar_url} name={admin.display_name} email={admin.email} size="md" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-ink">{admin.display_name}</p>

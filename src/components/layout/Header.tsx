@@ -79,7 +79,7 @@ export function Header({
           {unreadNotificationCount > 0 && (
             <span
               aria-hidden="true"
-              className="tabular-nums absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-white shadow-[0_2px_8px_-1px_rgba(2,127,194,0.55)] ring-2 ring-white/85 dark:ring-[#0b1929]"
+              className="tabular-nums absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-white shadow-xs ring-2 ring-white/85 dark:ring-[#14161a]"
             >
               {badgeLabel}
             </span>
@@ -120,7 +120,7 @@ export function Header({
           type="button"
           onClick={() => onNavigate('settings')}
           aria-label="Open admin profile settings"
-          className="ml-0.5 rounded-full ring-2 ring-white/60 transition-transform active:scale-95 dark:ring-primary-container/30 lg:hidden"
+          className="ml-0.5 rounded-full ring-2 ring-white/60 transition-transform active:scale-95 dark:ring-white/15 lg:hidden"
         >
           <Avatar src={admin.avatar_url} name={admin.display_name} email={admin.email} size="sm" />
         </button>
