@@ -17,7 +17,7 @@ import {
   updateTrendingEntry,
   upsertTrendingEntry,
 } from '../../lib/adminService';
-import { formatShortDate } from '../../lib/validators';
+import { formatDurationSeconds, formatShortDate } from '../../lib/validators';
 import type {
   AdminProfile,
   PostRecord,
@@ -138,9 +138,12 @@ function mapVideoToOption(video: VideoRecord): SelectableContentItem {
     id: video.id,
     targetType: 'video',
     title: video.title || 'Untitled video',
-    subtitle: [video.category, video.duration].filter(Boolean).join(' · ') || null,
+    subtitle:
+      [video.category, formatDurationSeconds(video.duration_seconds)]
+        .filter(Boolean)
+        .join(' · ') || null,
     thumbnailUrl: video.thumbnail_url ?? null,
-    statusLabel: video.status,
+    statusLabel: video.is_published ? 'published' : 'draft',
   };
 }
 

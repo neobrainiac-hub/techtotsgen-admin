@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Megaphone } from 'lucide-react';
 import {
+  backfillAnnouncementPosts,
   deleteAnnouncement,
   fetchAnnouncements,
   saveAnnouncement,
+  type AutoNotificationResult,
 } from '../../lib/adminService';
 import { formatShortDate } from '../../lib/validators';
 import type {
@@ -43,6 +45,7 @@ export function AnnouncementsView({ admin, onNotify }: AnnouncementsViewProps) {
 
   const [deleteTarget, setDeleteTarget] = useState<AnnouncementRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,13 +79,25 @@ export function AnnouncementsView({ admin, onNotify }: AnnouncementsViewProps) {
     }
     setSaving(true);
     try {
-      await saveAnnouncement({ title, audience, message, status }, editingId ?? undefined, admin.email);
-      onNotify(
+      let autoNotif: AutoNotificationResult | null = null;
+      await saveAnnouncement({ title, audience, message, status }, editingId ?? undefined, admin.email, (result) => {
+        autoNotif = result;
+      });
+      const baseMessage =
         status === 'published'
           ? 'Announcement published to TechTotsGen.'
-          : 'Announcement saved as draft.',
-        'success'
-      );
+          : 'Announcement saved as draft.';
+      const result = autoNotif as AutoNotificationResult | null;
+      if (result?.warning) {
+        onNotify(`${baseMessage} Notification issue: ${result.warning}`, 'info');
+      } else if (result && result.sent > 0) {
+        onNotify(
+          `${baseMessage} Notified ${result.sent} ${result.sent === 1 ? 'user' : 'users'}.`,
+          'success'
+        );
+      } else {
+        onNotify(baseMessage, 'success');
+      }
       resetForm();
       await load();
     } catch (err) {
@@ -113,6 +128,38 @@ export function AnnouncementsView({ admin, onNotify }: AnnouncementsViewProps) {
       onNotify(err instanceof Error ? err.message : 'Failed to delete announcement.', 'error');
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const unlinkedCount = announcements.filter(
+    (item) => item.status === 'published' && !item.post_id
+  ).length;
+
+  const handleBackfill = async () => {
+    setSyncing(true);
+    try {
+      const result = await backfillAnnouncementPosts(admin.email);
+      if (result.failed > 0) {
+        onNotify(
+          `Linked ${result.linked}, failed ${result.failed}.${result.error_summary ? ` ${result.error_summary}` : ''}`,
+          'error'
+        );
+      } else if (result.linked > 0) {
+        onNotify(
+          `Linked ${result.linked} published ${result.linked === 1 ? 'announcement' : 'announcements'} to the feed.`,
+          'success'
+        );
+      } else {
+        onNotify('No unlinked published announcements found.', 'info');
+      }
+      await load();
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Unable to link existing announcements.',
+        'error'
+      );
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -216,7 +263,21 @@ export function AnnouncementsView({ admin, onNotify }: AnnouncementsViewProps) {
 
       {/* Recent Announcements List */}
       <section className="space-y-4 xl:col-span-5">
-        <h3 className="text-lg font-bold text-ink">Recent announcements</h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-lg font-bold text-ink">Recent announcements</h3>
+          {unlinkedCount > 0 && (
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={handleBackfill}
+              className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-surface-low disabled:opacity-60"
+            >
+              {syncing
+                ? 'Syncing…'
+                : `Sync ${unlinkedCount} to feed`}
+            </button>
+          )}
+        </div>
 
         {error && <ErrorBanner message={error} onRetry={load} />}
 

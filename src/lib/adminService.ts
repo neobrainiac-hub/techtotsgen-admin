@@ -25,7 +25,12 @@ import type {
 } from '../types/admin';
 import { requireSupabase } from './supabase';
 import { SUPABASE_TABLES } from './supabaseConfig';
-import { normalizeUrlOrNull, requireValidUrl, sanitizeText } from './validators';
+import {
+  formatDurationSeconds,
+  normalizeUrlOrNull,
+  requireValidUrl,
+  sanitizeText,
+} from './validators';
 
 function toSupabaseError(err: unknown, context?: string): Error {
   if (err instanceof Error) return err;
@@ -163,11 +168,11 @@ export async function fetchOverviewMetrics(): Promise<{
     client
       .from(SUPABASE_TABLES.videos)
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'published'),
+      .eq('is_published', true),
     client
       .from(SUPABASE_TABLES.videos)
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'draft'),
+      .eq('is_published', false),
     client.from(SUPABASE_TABLES.challenges).select('participant_count').eq('status', 'active'),
     client
       .from(SUPABASE_TABLES.events)
@@ -228,97 +233,189 @@ export async function fetchOverviewMetrics(): Promise<{
 }
 
 // ---------- Videos / Content ----------
+const VIDEO_SELECT_COLUMNS =
+  'id, creator_id, title, description, category, video_url, thumbnail_url, duration_seconds, views_count, is_published, created_at';
+
+function normalizeVideoRow(row: Record<string, unknown>): VideoRecord {
+  const durationRaw = Number(row.duration_seconds);
+  const viewsRaw = Number(row.views_count);
+  return {
+    id: String(row.id ?? ''),
+    creator_id: typeof row.creator_id === 'string' ? row.creator_id : null,
+    title: String(row.title ?? ''),
+    description: typeof row.description === 'string' ? row.description : '',
+    category: String(row.category ?? ''),
+    video_url: String(row.video_url ?? ''),
+    thumbnail_url: typeof row.thumbnail_url === 'string' ? row.thumbnail_url : null,
+    duration_seconds: Number.isFinite(durationRaw) ? Math.max(0, Math.floor(durationRaw)) : 0,
+    views_count: Number.isFinite(viewsRaw) ? Math.max(0, Math.floor(viewsRaw)) : 0,
+    is_published: Boolean(row.is_published),
+    created_at: String(row.created_at ?? ''),
+  };
+}
+
 export async function fetchVideos(): Promise<VideoRecord[]> {
   const client = requireSupabase();
   const { data, error } = await client
     .from(SUPABASE_TABLES.videos)
-    .select('*')
+    .select(VIDEO_SELECT_COLUMNS)
     .order('created_at', { ascending: false });
   if (error) throw toSupabaseError(error, `Could not load "${SUPABASE_TABLES.videos}"`);
-  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
-    ...(row as unknown as VideoRecord),
-    status: row.status === 'published' ? 'published' : 'draft',
-  }));
+  return ((data ?? []) as Array<Record<string, unknown>>).map(normalizeVideoRow);
 }
 
 export interface VideoInput {
   title: string;
-  description?: string | null;
+  description: string;
   category: string;
-  age_group?: string | null;
-  duration?: string | null;
-  thumbnail_url?: string | null;
   video_url: string;
-  status: ContentStatus;
+  thumbnail_url?: string | null;
+  duration_seconds: number;
+  is_published: boolean;
 }
 
 export async function saveVideo(
   input: VideoInput,
   id?: string,
-  actorEmail?: string | null
+  actorEmail?: string | null,
+  onAutoNotify?: (result: AutoNotificationResult) => void
 ): Promise<VideoRecord> {
   const client = requireSupabase();
-  const payload = {
+  const durationSeconds = Number.isFinite(input.duration_seconds)
+    ? Math.max(0, Math.floor(input.duration_seconds))
+    : 0;
+  const basePayload = {
     title: sanitizeText(input.title, 160),
-    description: sanitizeText(input.description, 2000) || null,
+    description: sanitizeText(input.description, 2000),
     category: sanitizeText(input.category, 80),
-    age_group: sanitizeText(input.age_group, 40) || null,
-    duration: sanitizeText(input.duration, 24) || null,
-    thumbnail_url: normalizeUrlOrNull(input.thumbnail_url),
     video_url: requireValidUrl(input.video_url, 'Video URL'),
-    status: input.status,
-    updated_at: new Date().toISOString(),
+    thumbnail_url: normalizeUrlOrNull(input.thumbnail_url),
+    duration_seconds: durationSeconds,
+    is_published: Boolean(input.is_published),
   };
 
-  if (!payload.title) throw new Error('Video title is required.');
+  if (!basePayload.title) throw new Error('Video title is required.');
 
   if (id) {
+    const { data: existingRow } = await client
+      .from(SUPABASE_TABLES.videos)
+      .select('is_published')
+      .eq('id', id)
+      .maybeSingle();
+    const wasPublished = existingRow?.is_published === true;
+
     const { data, error } = await client
       .from(SUPABASE_TABLES.videos)
-      .update(payload)
+      .update(basePayload)
       .eq('id', id)
-      .select()
+      .select(VIDEO_SELECT_COLUMNS)
       .single();
     if (error) throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.videos}"`);
+    const saved = normalizeVideoRow(data as Record<string, unknown>);
     await logActivity(
       'Content',
-      `${payload.status === 'published' ? 'Published' : 'Updated'} video "${payload.title}"`,
+      `${basePayload.is_published ? 'Published' : 'Updated'} video "${basePayload.title}"`,
       actorEmail
     );
-    return data as VideoRecord;
+
+    if (!wasPublished && saved.is_published) {
+      const notifResult = await sendAutoPublishNotification({
+        actorEmail,
+        type: 'New Video',
+        title: `New video: ${saved.title}`,
+        message: saved.category ? `Watch now in ${saved.category}.` : 'Watch it now in TechTotsGen.',
+        audience: 'All users',
+        referenceUrl: `/learning/courses/${saved.id}`,
+      });
+      onAutoNotify?.(notifResult);
+    }
+
+    return saved;
   }
+
+  const { data: userData, error: userError } = await client.auth.getUser();
+  const creatorId = userData?.user?.id;
+  if (userError || !creatorId) {
+    throw new Error('Could not determine the authenticated admin user for creator_id.');
+  }
+
+  const insertPayload = {
+    ...basePayload,
+    creator_id: creatorId,
+  };
 
   const { data, error } = await client
     .from(SUPABASE_TABLES.videos)
-    .insert(payload)
-    .select()
+    .insert(insertPayload)
+    .select(VIDEO_SELECT_COLUMNS)
     .single();
   if (error) throw toSupabaseError(error, `Could not create video in "${SUPABASE_TABLES.videos}"`);
+  const saved = normalizeVideoRow(data as Record<string, unknown>);
   await logActivity(
     'Content',
-    `${payload.status === 'published' ? 'Published' : 'Created draft'} video "${payload.title}"`,
+    `${basePayload.is_published ? 'Published' : 'Created draft'} video "${basePayload.title}"`,
     actorEmail
   );
-  return data as VideoRecord;
+
+  if (saved.is_published) {
+    const notifResult = await sendAutoPublishNotification({
+      actorId: creatorId,
+      actorEmail,
+      type: 'New Video',
+      title: `New video: ${saved.title}`,
+      message: saved.category ? `Watch now in ${saved.category}.` : 'Watch it now in TechTotsGen.',
+      audience: 'All users',
+      referenceUrl: `/learning/courses/${saved.id}`,
+    });
+    onAutoNotify?.(notifResult);
+  }
+
+  return saved;
 }
 
 export async function updateVideoStatus(
   id: string,
   title: string,
-  status: ContentStatus,
-  actorEmail?: string | null
+  isPublished: boolean,
+  actorEmail?: string | null,
+  onAutoNotify?: (result: AutoNotificationResult) => void
 ) {
   const client = requireSupabase();
+  const { data: existingRow } = await client
+    .from(SUPABASE_TABLES.videos)
+    .select('title, category, is_published')
+    .eq('id', id)
+    .maybeSingle();
+  const wasPublished = existingRow?.is_published === true;
+
   const { error } = await client
     .from(SUPABASE_TABLES.videos)
-    .update({ status, updated_at: new Date().toISOString() })
+    .update({ is_published: isPublished })
     .eq('id', id);
   if (error) throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.videos}"`);
   await logActivity(
     'Content',
-    `${status === 'published' ? 'Published' : 'Moved to draft'} video "${title}"`,
+    `${isPublished ? 'Published' : 'Moved to draft'} video "${title}"`,
     actorEmail
   );
+
+  if (!wasPublished && isPublished) {
+    const resolvedTitle =
+      typeof existingRow?.title === 'string' && existingRow.title.trim()
+        ? existingRow.title.trim()
+        : title;
+    const resolvedCategory =
+      typeof existingRow?.category === 'string' ? existingRow.category.trim() : '';
+    const notifResult = await sendAutoPublishNotification({
+      actorEmail,
+      type: 'New Video',
+      title: `New video: ${resolvedTitle}`,
+      message: resolvedCategory ? `Watch now in ${resolvedCategory}.` : 'Watch it now in TechTotsGen.',
+      audience: 'All users',
+      referenceUrl: `/learning/courses/${id}`,
+    });
+    onAutoNotify?.(notifResult);
+  }
 }
 
 export async function deleteVideo(id: string, title: string, actorEmail?: string | null) {
@@ -433,7 +530,8 @@ export interface ResourceInput {
 export async function saveResource(
   input: ResourceInput,
   id?: string,
-  actorEmail?: string | null
+  actorEmail?: string | null,
+  onAutoNotify?: (result: AutoNotificationResult) => void
 ): Promise<LearningResourceRecord> {
   const client = requireSupabase();
   const payload = {
@@ -449,7 +547,34 @@ export async function saveResource(
 
   if (!payload.title) throw new Error('Resource title is required.');
 
+  const notifyForResource = async (saved: LearningResourceRecord) => {
+    const isMaterial = saved.resource_type === 'pdf' || saved.resource_type === 'document';
+    const type: NotificationCategory = isMaterial ? 'New Learning Material' : 'New Resource';
+    const prefix = isMaterial ? 'New learning material' : 'New resource';
+    const detail = saved.category
+      ? `Available now in ${saved.category}.`
+      : 'Check it out in TechTotsGen.';
+    const notifResult = await sendAutoPublishNotification({
+      actorEmail,
+      type,
+      title: `${prefix}: ${saved.title}`,
+      message: detail,
+      audience: 'All users',
+      referenceUrl: saved.file_url,
+    });
+    onAutoNotify?.(notifResult);
+  };
+
   if (id) {
+    const { data: existingRow } = await client
+      .from(SUPABASE_TABLES.resources)
+      .select('status')
+      .eq('id', id)
+      .maybeSingle();
+    const prevStatus =
+      typeof existingRow?.status === 'string' ? existingRow.status.trim().toLowerCase() : '';
+    const wasPublished = prevStatus === 'published';
+
     const { data, error } = await client
       .from(SUPABASE_TABLES.resources)
       .update(payload)
@@ -457,8 +582,14 @@ export async function saveResource(
       .select()
       .single();
     if (error) throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.resources}"`);
+    const saved = data as LearningResourceRecord;
     await logActivity('Learning Resources', `Updated resource "${payload.title}"`, actorEmail);
-    return data as LearningResourceRecord;
+
+    if (!wasPublished && saved.status === 'published') {
+      await notifyForResource(saved);
+    }
+
+    return saved;
   }
 
   const { data, error } = await client
@@ -467,8 +598,14 @@ export async function saveResource(
     .select()
     .single();
   if (error) throw toSupabaseError(error, `Could not create resource in "${SUPABASE_TABLES.resources}"`);
+  const saved = data as LearningResourceRecord;
   await logActivity('Learning Resources', `Added resource "${payload.title}"`, actorEmail);
-  return data as LearningResourceRecord;
+
+  if (saved.status === 'published') {
+    await notifyForResource(saved);
+  }
+
+  return saved;
 }
 
 export async function deleteResource(id: string, title: string, actorEmail?: string | null) {
@@ -620,7 +757,87 @@ export async function deleteEvent(id: string, title: string, actorEmail?: string
 
 // ---------- Announcements (public.announcements) ----------
 const ANNOUNCEMENT_COLUMNS =
-  'id, title, message, audience, status, published_at, created_at, updated_at';
+  'id, title, message, audience, status, published_at, created_at, updated_at, post_id';
+
+export interface AnnouncementBackfillResult {
+  linked: number;
+  skipped: number;
+  failed: number;
+  error_summary: string | null;
+}
+
+async function resolveAuthenticatedAdminId(): Promise<string> {
+  const client = requireSupabase();
+  const { data: userData, error: userError } = await client.auth.getUser();
+  const adminId = userData?.user?.id;
+  if (userError || !adminId) {
+    throw new Error('Could not determine the authenticated administrator ID.');
+  }
+  return adminId;
+}
+
+async function createLinkedAnnouncementPost(params: {
+  authorId: string;
+  title: string;
+  body: string;
+  createdAt?: string;
+  updatedAt: string;
+}): Promise<string> {
+  const client = requireSupabase();
+  const insertPayload: Record<string, unknown> = {
+    author_id: params.authorId,
+    community_id: null,
+    title: params.title,
+    body: params.body,
+    media_urls: [],
+    topic_tags: [],
+    is_announcement: true,
+    visibility: 'public',
+    moderation_status: 'approved',
+    updated_at: params.updatedAt,
+  };
+  if (params.createdAt) {
+    insertPayload.created_at = params.createdAt;
+  }
+
+  const { data, error } = await client
+    .from(SUPABASE_TABLES.posts)
+    .insert(insertPayload)
+    .select('id')
+    .single();
+  if (error || !data?.id) {
+    throw toSupabaseError(
+      error ?? new Error('Created announcement post did not return an ID.'),
+      `Could not create announcement post in "${SUPABASE_TABLES.posts}"`
+    );
+  }
+  return String(data.id);
+}
+
+async function markAnnouncementPostRemoved(postId: string, updatedAt: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client
+    .from(SUPABASE_TABLES.posts)
+    .update({
+      moderation_status: 'removed',
+      updated_at: updatedAt,
+    })
+    .eq('id', postId);
+  if (error) {
+    throw toSupabaseError(
+      error,
+      `Could not remove announcement post from "${SUPABASE_TABLES.posts}"`
+    );
+  }
+}
+
+async function bestEffortRemoveOrphanPost(postId: string): Promise<void> {
+  try {
+    await markAnnouncementPostRemoved(postId, new Date().toISOString());
+  } catch {
+    // Preserve the original failure error for the caller.
+  }
+}
 
 export async function fetchAnnouncements(): Promise<AnnouncementRecord[]> {
   const client = requireSupabase();
@@ -629,7 +846,10 @@ export async function fetchAnnouncements(): Promise<AnnouncementRecord[]> {
     .select(ANNOUNCEMENT_COLUMNS)
     .order('created_at', { ascending: false });
   if (error) throw toSupabaseError(error, `Could not load "${SUPABASE_TABLES.announcements}"`);
-  return (data ?? []) as AnnouncementRecord[];
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    ...(row as unknown as AnnouncementRecord),
+    post_id: typeof row.post_id === 'string' && row.post_id ? row.post_id : null,
+  }));
 }
 
 export interface AnnouncementInput {
@@ -642,53 +862,297 @@ export interface AnnouncementInput {
 export async function saveAnnouncement(
   input: AnnouncementInput,
   id?: string,
-  actorEmail?: string | null
+  actorEmail?: string | null,
+  onAutoNotify?: (result: AutoNotificationResult) => void
 ): Promise<AnnouncementRecord> {
   const client = requireSupabase();
   const nowIso = new Date().toISOString();
-  const payload = {
-    title: sanitizeText(input.title, 160),
-    message: sanitizeText(input.message, 3000),
+  const cleanTitle = sanitizeText(input.title, 160);
+  const cleanMessage = sanitizeText(input.message, 3000);
+
+  if (!cleanTitle || !cleanMessage) {
+    throw new Error('Announcement title and message are required.');
+  }
+
+  const notifyForAnnouncement = async (saved: AnnouncementRecord, actorId?: string | null) => {
+    if (!saved.post_id) {
+      onAutoNotify?.({
+        sent: 0,
+        failed: 0,
+        skipped: true,
+        warning: 'Announcement post link is missing; notification was not sent.',
+      });
+      return;
+    }
+    const notifResult = await sendAutoPublishNotification({
+      actorId,
+      actorEmail,
+      type: 'Announcement',
+      title: `New announcement: ${saved.title}`,
+      message: saved.message,
+      audience: saved.audience || 'All users',
+      referenceUrl: `/posts/${saved.post_id}`,
+    });
+    onAutoNotify?.(notifResult);
+  };
+
+  if (id) {
+    const { data: existingRow, error: readErr } = await client
+      .from(SUPABASE_TABLES.announcements)
+      .select('status, published_at, post_id')
+      .eq('id', id)
+      .maybeSingle();
+    if (readErr) {
+      throw toSupabaseError(readErr, `Could not load "${SUPABASE_TABLES.announcements}"`);
+    }
+
+    const wasPublished =
+      existingRow?.status === 'published' || Boolean(existingRow?.published_at);
+    const existingPostId =
+      typeof existingRow?.post_id === 'string' && existingRow.post_id
+        ? existingRow.post_id
+        : null;
+
+    let linkedPostId: string | null = existingPostId;
+    let newlyCreatedPostId: string | null = null;
+    let actorIdForNotify: string | null = null;
+
+    if (input.status === 'published') {
+      if (existingPostId) {
+        const { data: updatedPost, error: postUpdateErr } = await client
+          .from(SUPABASE_TABLES.posts)
+          .update({
+            title: cleanTitle,
+            body: cleanMessage,
+            is_announcement: true,
+            visibility: 'public',
+            moderation_status: 'approved',
+            updated_at: nowIso,
+          })
+          .eq('id', existingPostId)
+          .select('id')
+          .maybeSingle();
+        if (postUpdateErr) {
+          throw toSupabaseError(
+            postUpdateErr,
+            `Could not update linked announcement post in "${SUPABASE_TABLES.posts}"`
+          );
+        }
+        if (!updatedPost?.id) {
+          actorIdForNotify = await resolveAuthenticatedAdminId();
+          linkedPostId = await createLinkedAnnouncementPost({
+            authorId: actorIdForNotify,
+            title: cleanTitle,
+            body: cleanMessage,
+            updatedAt: nowIso,
+          });
+          newlyCreatedPostId = linkedPostId;
+        }
+      } else {
+        actorIdForNotify = await resolveAuthenticatedAdminId();
+        linkedPostId = await createLinkedAnnouncementPost({
+          authorId: actorIdForNotify,
+          title: cleanTitle,
+          body: cleanMessage,
+          updatedAt: nowIso,
+        });
+        newlyCreatedPostId = linkedPostId;
+      }
+    } else if (existingPostId) {
+      const { error: unpublishPostErr } = await client
+        .from(SUPABASE_TABLES.posts)
+        .update({
+          title: cleanTitle,
+          body: cleanMessage,
+          moderation_status: 'removed',
+          updated_at: nowIso,
+        })
+        .eq('id', existingPostId);
+      if (unpublishPostErr) {
+        throw toSupabaseError(
+          unpublishPostErr,
+          `Could not hide unpublished announcement post in "${SUPABASE_TABLES.posts}"`
+        );
+      }
+    }
+
+    const updatePayload = {
+      title: cleanTitle,
+      message: cleanMessage,
+      audience: input.audience,
+      status: input.status,
+      published_at:
+        input.status === 'published'
+          ? (typeof existingRow?.published_at === 'string' && existingRow.published_at
+              ? existingRow.published_at
+              : nowIso)
+          : null,
+      updated_at: nowIso,
+      post_id: linkedPostId,
+    };
+
+    const { data, error } = await client
+      .from(SUPABASE_TABLES.announcements)
+      .update(updatePayload)
+      .eq('id', id)
+      .select(ANNOUNCEMENT_COLUMNS)
+      .single();
+    if (error) {
+      if (newlyCreatedPostId) {
+        await bestEffortRemoveOrphanPost(newlyCreatedPostId);
+      }
+      throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.announcements}"`);
+    }
+
+    const saved = {
+      ...(data as AnnouncementRecord),
+      post_id: typeof data?.post_id === 'string' && data.post_id ? data.post_id : null,
+    };
+    await logActivity(
+      'Announcements',
+      `${updatePayload.status === 'published' ? 'Published' : 'Saved draft'} announcement "${updatePayload.title}"`,
+      actorEmail
+    );
+
+    if (!wasPublished && saved.status === 'published') {
+      await notifyForAnnouncement(saved, actorIdForNotify);
+    }
+
+    return saved;
+  }
+
+  let createdPostId: string | null = null;
+  let actorIdForNotify: string | null = null;
+  if (input.status === 'published') {
+    actorIdForNotify = await resolveAuthenticatedAdminId();
+    createdPostId = await createLinkedAnnouncementPost({
+      authorId: actorIdForNotify,
+      title: cleanTitle,
+      body: cleanMessage,
+      updatedAt: nowIso,
+    });
+  }
+
+  const insertPayload = {
+    title: cleanTitle,
+    message: cleanMessage,
     audience: input.audience,
     status: input.status,
     published_at: input.status === 'published' ? nowIso : null,
     updated_at: nowIso,
+    post_id: createdPostId,
   };
-
-  if (!payload.title || !payload.message) {
-    throw new Error('Announcement title and message are required.');
-  }
-
-  if (id) {
-    const { data, error } = await client
-      .from(SUPABASE_TABLES.announcements)
-      .update(payload)
-      .eq('id', id)
-      .select(ANNOUNCEMENT_COLUMNS)
-      .single();
-    if (error) throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.announcements}"`);
-    await logActivity(
-      'Announcements',
-      `${payload.status === 'published' ? 'Published' : 'Saved draft'} announcement "${payload.title}"`,
-      actorEmail
-    );
-    return data as AnnouncementRecord;
-  }
 
   const { data, error } = await client
     .from(SUPABASE_TABLES.announcements)
-    .insert(payload)
+    .insert(insertPayload)
     .select(ANNOUNCEMENT_COLUMNS)
     .single();
   if (error) {
+    if (createdPostId) {
+      await bestEffortRemoveOrphanPost(createdPostId);
+    }
     throw toSupabaseError(error, `Could not create announcement in "${SUPABASE_TABLES.announcements}"`);
   }
+
+  const saved = {
+    ...(data as AnnouncementRecord),
+    post_id: typeof data?.post_id === 'string' && data.post_id ? data.post_id : null,
+  };
   await logActivity(
     'Announcements',
-    `${payload.status === 'published' ? 'Published' : 'Saved draft'} announcement "${payload.title}"`,
+    `${insertPayload.status === 'published' ? 'Published' : 'Saved draft'} announcement "${insertPayload.title}"`,
     actorEmail
   );
-  return data as AnnouncementRecord;
+
+  if (saved.status === 'published') {
+    await notifyForAnnouncement(saved, actorIdForNotify);
+  }
+
+  return saved;
+}
+
+export async function backfillAnnouncementPosts(
+  actorEmail?: string | null
+): Promise<AnnouncementBackfillResult> {
+  const client = requireSupabase();
+  const adminId = await resolveAuthenticatedAdminId();
+
+  const { data, error } = await client
+    .from(SUPABASE_TABLES.announcements)
+    .select(ANNOUNCEMENT_COLUMNS)
+    .eq('status', 'published')
+    .is('post_id', null)
+    .order('created_at', { ascending: true });
+  if (error) {
+    throw toSupabaseError(error, `Could not load unlinked "${SUPABASE_TABLES.announcements}"`);
+  }
+
+  const pending = (data ?? []) as AnnouncementRecord[];
+  let linked = 0;
+  let skipped = 0;
+  let failed = 0;
+  let firstError: string | null = null;
+
+  for (const row of pending) {
+    const cleanTitle = sanitizeText(row.title, 160);
+    const cleanMessage = sanitizeText(row.message, 3000);
+    if (!cleanTitle || !cleanMessage) {
+      skipped += 1;
+      continue;
+    }
+
+    const nowIso = new Date().toISOString();
+    let createdPostId: string | null = null;
+    try {
+      createdPostId = await createLinkedAnnouncementPost({
+        authorId: adminId,
+        title: cleanTitle,
+        body: cleanMessage,
+        createdAt: row.published_at || row.created_at,
+        updatedAt: nowIso,
+      });
+
+      const { data: updatedRows, error: linkError } = await client
+        .from(SUPABASE_TABLES.announcements)
+        .update({ post_id: createdPostId, updated_at: nowIso })
+        .eq('id', row.id)
+        .is('post_id', null)
+        .select('id');
+
+      if (linkError) {
+        await bestEffortRemoveOrphanPost(createdPostId);
+        throw toSupabaseError(linkError, `Could not link post to "${SUPABASE_TABLES.announcements}"`);
+      }
+
+      if (!updatedRows || updatedRows.length === 0) {
+        await bestEffortRemoveOrphanPost(createdPostId);
+        skipped += 1;
+      } else {
+        linked += 1;
+      }
+    } catch (err) {
+      failed += 1;
+      if (!firstError) {
+        firstError = err instanceof Error ? err.message : 'Unable to backfill announcement post.';
+      }
+    }
+  }
+
+  if (linked > 0) {
+    await logActivity(
+      'Announcements',
+      `Linked ${linked} published announcement${linked === 1 ? '' : 's'} to the public feed`,
+      actorEmail
+    );
+  }
+
+  return {
+    linked,
+    skipped,
+    failed,
+    error_summary: firstError,
+  };
 }
 
 export async function deleteAnnouncement(id: string, title: string, actorEmail?: string | null) {
@@ -696,6 +1160,25 @@ export async function deleteAnnouncement(id: string, title: string, actorEmail?:
   if (!id) {
     throw new Error('Announcement ID is required to delete.');
   }
+
+  const { data: existingRow, error: readErr } = await client
+    .from(SUPABASE_TABLES.announcements)
+    .select('post_id')
+    .eq('id', id)
+    .maybeSingle();
+  if (readErr) {
+    throw toSupabaseError(readErr, `Could not load "${SUPABASE_TABLES.announcements}"`);
+  }
+
+  const linkedPostId =
+    typeof existingRow?.post_id === 'string' && existingRow.post_id
+      ? existingRow.post_id
+      : null;
+
+  if (linkedPostId) {
+    await markAnnouncementPostRemoved(linkedPostId, new Date().toISOString());
+  }
+
   const { error } = await client.from(SUPABASE_TABLES.announcements).delete().eq('id', id);
   if (error) throw toSupabaseError(error, `Could not delete from "${SUPABASE_TABLES.announcements}"`);
   await logActivity('Announcements', `Deleted announcement "${title}"`, actorEmail);
@@ -735,7 +1218,10 @@ function hydrateTrendingRow(
         created_by: row.created_by ?? null,
         created_at: row.created_at,
         target_title: video.title || 'Untitled video',
-        target_subtitle: [video.category, video.duration].filter(Boolean).join(' · ') || null,
+        target_subtitle:
+          [video.category, formatDurationSeconds(video.duration_seconds)]
+            .filter(Boolean)
+            .join(' · ') || null,
         target_thumbnail_url: video.thumbnail_url ?? null,
         target_media_url: video.video_url ?? null,
         target_media_type: 'video',
@@ -835,10 +1321,11 @@ export async function fetchTrendingContent(): Promise<TrendingContentRecord[]> {
       try {
         const { data: videoRows, error: videoError } = await client
           .from(SUPABASE_TABLES.videos)
-          .select('*')
+          .select(VIDEO_SELECT_COLUMNS)
           .in('id', videoIds);
         if (videoError || !videoRows) return;
-        for (const v of videoRows as VideoRecord[]) {
+        for (const row of videoRows as Array<Record<string, unknown>>) {
+          const v = normalizeVideoRow(row);
           if (v.id) videoMap.set(v.id, v);
         }
       } catch {
@@ -1084,20 +1571,49 @@ export interface NotificationSendResult {
   recipient_count: number;
   failed_count: number;
   error_summary: string | null;
+  skipped?: boolean;
 }
 
-export async function createNotification(
-  input: NotificationInput,
-  actor: AdminProfile
-): Promise<NotificationSendResult> {
+export interface AutoNotificationResult {
+  sent: number;
+  failed: number;
+  skipped: boolean;
+  warning: string | null;
+}
+
+function matchesNotificationAudience(primaryRole: string | null, audience: AudienceType): boolean {
+  if (audience === 'All users' || audience === 'Challenge Participants') return true;
+  const role = (primaryRole ?? '').toLowerCase();
+  if (audience === 'Students') {
+    return role.includes('student') || role.includes('kid') || role.includes('learner');
+  }
+  if (audience === 'Parents') {
+    return role.includes('parent') || role.includes('guardian');
+  }
+  if (audience === 'Educators') {
+    return role.includes('educator') || role.includes('teacher') || role.includes('mentor');
+  }
+  return true;
+}
+
+async function fanoutNotifications(params: {
+  actorId: string;
+  actorEmail?: string | null;
+  type: NotificationCategory;
+  title: string;
+  message?: string | null;
+  audience: AudienceType;
+  referenceUrl?: string | null;
+  dedupe?: boolean;
+}): Promise<NotificationSendResult> {
   const client = requireSupabase();
 
-  if (!actor.id) {
+  if (!params.actorId) {
     throw new Error('Authenticated administrator ID is required to send notifications.');
   }
 
-  const cleanTitle = sanitizeText(input.title, 160);
-  const cleanMessage = sanitizeText(input.message, 500);
+  const cleanTitle = sanitizeText(params.title, 160);
+  const cleanMessage = sanitizeText(params.message, 500);
   if (!cleanTitle) {
     throw new Error('Notification title is required.');
   }
@@ -1105,7 +1621,32 @@ export async function createNotification(
   const combinedTitle = cleanMessage
     ? `${cleanTitle} — ${cleanMessage}`.slice(0, 500)
     : cleanTitle;
-  const safeReferenceUrl = normalizeUrlOrNull(input.reference_url);
+  const safeReferenceUrl = normalizeUrlOrNull(params.referenceUrl);
+
+  if (params.dedupe) {
+    let dupQuery = client
+      .from(SUPABASE_TABLES.notifications)
+      .select('id')
+      .eq('actor_id', params.actorId)
+      .eq('type', params.type)
+      .limit(1);
+    dupQuery = safeReferenceUrl
+      ? dupQuery.eq('reference_url', safeReferenceUrl)
+      : dupQuery.eq('title', combinedTitle);
+
+    const { data: existingNotif, error: dupErr } = await dupQuery;
+    if (dupErr) {
+      throw toSupabaseError(dupErr, `Could not check existing "${SUPABASE_TABLES.notifications}"`);
+    }
+    if ((existingNotif ?? []).length > 0) {
+      return {
+        recipient_count: 0,
+        failed_count: 0,
+        error_summary: null,
+        skipped: true,
+      };
+    }
+  }
 
   const { data: profiles, error: profileErr } = await client
     .from(SUPABASE_TABLES.profiles)
@@ -1116,32 +1657,27 @@ export async function createNotification(
   }
 
   const matchedIds = ((profiles ?? []) as Array<{ id: string; primary_role: string | null }>)
-    .filter((p) => {
-      if (input.audience === 'All users' || input.audience === 'Challenge Participants') return true;
-      const role = (p.primary_role ?? '').toLowerCase();
-      if (input.audience === 'Students') {
-        return role.includes('student') || role.includes('kid') || role.includes('learner');
-      }
-      if (input.audience === 'Parents') {
-        return role.includes('parent') || role.includes('guardian');
-      }
-      if (input.audience === 'Educators') {
-        return role.includes('educator') || role.includes('teacher') || role.includes('mentor');
-      }
-      return true;
-    })
+    .filter((p) => matchesNotificationAudience(p.primary_role, params.audience))
     .map((p) => p.id)
     .filter(Boolean);
 
   const recipientIds = Array.from(new Set(matchedIds));
   if (recipientIds.length === 0) {
-    throw new Error(`No active recipients matched "${input.audience}".`);
+    if (params.dedupe) {
+      return {
+        recipient_count: 0,
+        failed_count: 0,
+        error_summary: `No active recipients matched "${params.audience}".`,
+        skipped: true,
+      };
+    }
+    throw new Error(`No active recipients matched "${params.audience}".`);
   }
 
   const rowsToInsert = recipientIds.map((userId) => ({
     user_id: userId,
-    actor_id: actor.id,
-    type: input.category,
+    actor_id: params.actorId,
+    type: params.type,
     title: combinedTitle,
     reference_url: safeReferenceUrl,
     is_read: false,
@@ -1198,7 +1734,7 @@ export async function createNotification(
     failedCount > 0
       ? `Partially sent "${cleanTitle}" (${succeededCount} delivered, ${failedCount} failed)`
       : `Sent notification "${cleanTitle}" to ${succeededCount} recipient${succeededCount === 1 ? '' : 's'}`,
-    actor.email
+    params.actorEmail
   );
 
   return {
@@ -1206,6 +1742,86 @@ export async function createNotification(
     failed_count: failedCount,
     error_summary: errorSummary,
   };
+}
+
+async function sendAutoPublishNotification(params: {
+  actorId?: string | null;
+  actorEmail?: string | null;
+  type: NotificationCategory;
+  title: string;
+  message?: string | null;
+  audience: AudienceType;
+  referenceUrl?: string | null;
+}): Promise<AutoNotificationResult> {
+  try {
+    const client = requireSupabase();
+    let actorId = params.actorId ?? null;
+    if (!actorId) {
+      const { data: userData, error: userError } = await client.auth.getUser();
+      if (userError || !userData?.user?.id) {
+        return {
+          sent: 0,
+          failed: 0,
+          skipped: false,
+          warning: 'Could not determine authenticated admin ID for automatic notifications.',
+        };
+      }
+      actorId = userData.user.id;
+    }
+
+    const result = await fanoutNotifications({
+      actorId,
+      actorEmail: params.actorEmail,
+      type: params.type,
+      title: params.title,
+      message: params.message,
+      audience: params.audience,
+      referenceUrl: params.referenceUrl,
+      dedupe: true,
+    });
+
+    if (result.skipped) {
+      return {
+        sent: 0,
+        failed: 0,
+        skipped: true,
+        warning: result.error_summary,
+      };
+    }
+
+    return {
+      sent: result.recipient_count,
+      failed: result.failed_count,
+      skipped: false,
+      warning:
+        result.failed_count > 0
+          ? `${result.failed_count} notification${result.failed_count === 1 ? '' : 's'} failed.${result.error_summary ? ` ${result.error_summary}` : ''}`
+          : null,
+    };
+  } catch (err) {
+    return {
+      sent: 0,
+      failed: 0,
+      skipped: false,
+      warning: err instanceof Error ? err.message : 'Unable to send automatic notifications.',
+    };
+  }
+}
+
+export async function createNotification(
+  input: NotificationInput,
+  actor: AdminProfile
+): Promise<NotificationSendResult> {
+  return fanoutNotifications({
+    actorId: actor.id,
+    actorEmail: actor.email,
+    type: input.category,
+    title: input.title,
+    message: input.message,
+    audience: input.audience,
+    referenceUrl: input.reference_url,
+    dedupe: false,
+  });
 }
 
 export async function deleteNotification(

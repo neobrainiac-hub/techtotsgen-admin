@@ -67,7 +67,7 @@ export function BottomNav({
   return (
     <nav
       aria-label="Mobile navigation"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden"
     >
       <div className="ttg-glass-nav pointer-events-auto mx-auto grid max-w-md grid-cols-5 rounded-2xl border px-1.5 py-1">
         {items.map((item) => {

@@ -21,9 +21,10 @@ export const SUPABASE_TABLES = {
 } as const;
 
 export const SUPABASE_BUCKETS = {
-  videos: import.meta.env.VITE_SB_BUCKET_VIDEOS || 'videos',
-  images: import.meta.env.VITE_SB_BUCKET_IMAGES || 'images',
-  resources: import.meta.env.VITE_SB_BUCKET_RESOURCES || 'resources',
+  videos: import.meta.env.VITE_SB_BUCKET_VIDEOS || 'watch-media',
+  videoThumbnails: import.meta.env.VITE_SB_BUCKET_VIDEO_THUMBNAILS || 'watch-media',
+  images: import.meta.env.VITE_SB_BUCKET_IMAGES || 'avatars',
+  resources: import.meta.env.VITE_SB_BUCKET_RESOURCES || 'resource-files',
   eventBanners: import.meta.env.VITE_SB_BUCKET_EVENT_BANNERS || 'resource-files',
 } as const;
 
@@ -46,6 +47,7 @@ export const UPLOAD_LIMITS: Record<
     allowedExactMimes: [],
     label: 'MP4, WebM, or MOV up to 250 MB',
   },
+  videoThumbnails: IMAGE_UPLOAD_LIMIT,
   images: IMAGE_UPLOAD_LIMIT,
   eventBanners: IMAGE_UPLOAD_LIMIT,
   resources: {

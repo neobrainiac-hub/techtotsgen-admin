@@ -101,3 +101,56 @@ export function isAdminPlatformRole(platformRole: string | null | undefined): bo
   if (!platformRole) return false;
   return platformRole.trim().toLowerCase() === 'admin';
 }
+
+export function parseDurationToSeconds(raw: string | null | undefined): number {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return 0;
+
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    if (!Number.isSafeInteger(seconds) || seconds < 0) {
+      throw new Error('Duration must be a non-negative number of seconds or MM:SS / HH:MM:SS.');
+    }
+    return seconds;
+  }
+
+  const parts = trimmed.split(':');
+  if (parts.length !== 2 && parts.length !== 3) {
+    throw new Error('Duration must be in MM:SS, HH:MM:SS, or seconds format.');
+  }
+  if (!parts.every((part) => /^\d+$/.test(part))) {
+    throw new Error('Duration must be in MM:SS, HH:MM:SS, or seconds format.');
+  }
+
+  const nums = parts.map(Number);
+  if (nums.length === 2) {
+    const [minutes, seconds] = nums;
+    if (seconds >= 60) {
+      throw new Error('Duration seconds must be between 00 and 59.');
+    }
+    return minutes * 60 + seconds;
+  }
+
+  const [hours, minutes, seconds] = nums;
+  if (minutes >= 60 || seconds >= 60) {
+    throw new Error('Duration minutes and seconds must be between 00 and 59.');
+  }
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
+export function formatDurationSeconds(totalSeconds: number | null | undefined): string {
+  if (totalSeconds === null || totalSeconds === undefined) return '';
+  const safe = Math.floor(Number(totalSeconds));
+  if (!Number.isFinite(safe) || safe <= 0) return '';
+
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  if (hours > 0) {
+    return `${hours}:${pad(minutes)}:${pad(seconds)}`;
+  }
+  return `${pad(minutes)}:${pad(seconds)}`;
+}
+

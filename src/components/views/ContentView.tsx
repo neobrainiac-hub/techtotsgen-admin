@@ -5,9 +5,14 @@ import {
   fetchVideos,
   saveVideo,
   updateVideoStatus,
+  type AutoNotificationResult,
   type VideoInput,
 } from '../../lib/adminService';
-import { formatShortDate } from '../../lib/validators';
+import {
+  formatDurationSeconds,
+  formatShortDate,
+  parseDurationToSeconds,
+} from '../../lib/validators';
 import type { AdminProfile, ContentStatus, VideoRecord } from '../../types/admin';
 import { EmptyState, ErrorBanner, LoadingRows } from '../ui/EmptyAndLoading';
 import { FileUploadField } from '../ui/FileUploadField';
@@ -20,12 +25,21 @@ interface ContentViewProps {
   onNotify: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
-const EMPTY_FORM: VideoInput = {
+interface VideoFormState {
+  title: string;
+  description: string;
+  category: string;
+  durationText: string;
+  thumbnail_url: string;
+  video_url: string;
+  status: ContentStatus;
+}
+
+const EMPTY_FORM: VideoFormState = {
   title: '',
   description: '',
   category: 'Electronics',
-  age_group: '8-12',
-  duration: '',
+  durationText: '',
   thumbnail_url: '',
   video_url: '',
   status: 'draft',
@@ -42,7 +56,7 @@ export function ContentView({ admin, openCreateSignal = 0, onNotify }: ContentVi
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<VideoRecord | null>(null);
-  const [form, setForm] = useState<VideoInput>(EMPTY_FORM);
+  const [form, setForm] = useState<VideoFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -85,11 +99,10 @@ export function ContentView({ admin, openCreateSignal = 0, onNotify }: ContentVi
       title: video.title,
       description: video.description ?? '',
       category: video.category,
-      age_group: video.age_group ?? '',
-      duration: video.duration ?? '',
+      durationText: formatDurationSeconds(video.duration_seconds),
       thumbnail_url: video.thumbnail_url ?? '',
       video_url: video.video_url,
-      status: video.status,
+      status: video.is_published ? 'published' : 'draft',
     });
     setFormError(null);
     setModalOpen(true);
@@ -100,9 +113,32 @@ export function ContentView({ admin, openCreateSignal = 0, onNotify }: ContentVi
     setFormError(null);
     setSaving(true);
     try {
-      await saveVideo(form, editing?.id, admin.email);
+      const payload: VideoInput = {
+        title: form.title,
+        description: form.description,
+        category: form.category,
+        video_url: form.video_url,
+        thumbnail_url: form.thumbnail_url,
+        duration_seconds: parseDurationToSeconds(form.durationText),
+        is_published: form.status === 'published',
+      };
+      let autoNotif: AutoNotificationResult | null = null;
+      await saveVideo(payload, editing?.id, admin.email, (result) => {
+        autoNotif = result;
+      });
       setModalOpen(false);
-      onNotify(editing ? 'Video updated.' : 'Video saved to library.', 'success');
+      const baseMessage = editing ? 'Video updated.' : 'Video saved to library.';
+      const result = autoNotif as AutoNotificationResult | null;
+      if (result?.warning) {
+        onNotify(`${baseMessage} Notification issue: ${result.warning}`, 'info');
+      } else if (result && result.sent > 0) {
+        onNotify(
+          `${baseMessage} Notified ${result.sent} ${result.sent === 1 ? 'user' : 'users'}.`,
+          'success'
+        );
+      } else {
+        onNotify(baseMessage, 'success');
+      }
       await load();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Could not save video.');
@@ -112,13 +148,26 @@ export function ContentView({ admin, openCreateSignal = 0, onNotify }: ContentVi
   };
 
   const handlePublishToggle = async (video: VideoRecord) => {
-    const nextStatus: ContentStatus = video.status === 'published' ? 'draft' : 'published';
+    const nextPublished = !video.is_published;
     try {
-      await updateVideoStatus(video.id, video.title, nextStatus, admin.email);
-      onNotify(
-        nextStatus === 'published' ? 'Video published to TechTotsGen.' : 'Video moved to drafts.',
-        'success'
-      );
+      let autoNotif: AutoNotificationResult | null = null;
+      await updateVideoStatus(video.id, video.title, nextPublished, admin.email, (result) => {
+        autoNotif = result;
+      });
+      const baseMessage = nextPublished
+        ? 'Video published to TechTotsGen.'
+        : 'Video moved to drafts.';
+      const result = autoNotif as AutoNotificationResult | null;
+      if (result?.warning) {
+        onNotify(`${baseMessage} Notification issue: ${result.warning}`, 'info');
+      } else if (result && result.sent > 0) {
+        onNotify(
+          `${baseMessage} Notified ${result.sent} ${result.sent === 1 ? 'user' : 'users'}.`,
+          'success'
+        );
+      } else {
+        onNotify(baseMessage, 'success');
+      }
       await load();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Failed to update video status.', 'error');
@@ -143,7 +192,8 @@ export function ContentView({ admin, openCreateSignal = 0, onNotify }: ContentVi
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return videos.filter((v) => {
-      if (statusFilter !== 'all' && v.status !== statusFilter) return false;
+      const videoStatus: ContentStatus = v.is_published ? 'published' : 'draft';
+      if (statusFilter !== 'all' && videoStatus !== statusFilter) return false;
       if (!q) return true;
       return (
         v.title.toLowerCase().includes(q) ||
@@ -254,23 +304,21 @@ export function ContentView({ admin, openCreateSignal = 0, onNotify }: ContentVi
                           <div className="min-w-0">
                             <p className="truncate font-semibold text-ink">{video.title}</p>
                             <p className="tabular-nums truncate text-xs text-ink-muted">
-                              {[video.age_group ? `Ages ${video.age_group}` : null, video.duration]
-                                .filter(Boolean)
-                                .join(' · ') || 'Video lesson'}
+                              {formatDurationSeconds(video.duration_seconds) || 'Video lesson'}
                             </p>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-ink-muted">{video.category}</td>
                       <td className="px-4 py-3.5">
-                        <StatusBadge status={video.status} />
+                        <StatusBadge status={video.is_published ? 'published' : 'draft'} />
                       </td>
                       <td className="tabular-nums px-4 py-3.5 text-ink-muted">
                         {formatShortDate(video.created_at)}
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <div className="inline-flex items-center gap-3 text-xs font-semibold">
-                          {video.status === 'draft' && (
+                          {!video.is_published && (
                             <button
                               type="button"
                               onClick={() => handlePublishToggle(video)}
@@ -314,17 +362,19 @@ export function ContentView({ admin, openCreateSignal = 0, onNotify }: ContentVi
                     <p className="font-semibold text-ink">{video.title}</p>
                     <p className="tabular-nums mt-0.5 text-xs text-ink-muted">
                       {video.category}
-                      {video.duration ? ` · ${video.duration}` : ''}
+                      {formatDurationSeconds(video.duration_seconds)
+                        ? ` · ${formatDurationSeconds(video.duration_seconds)}`
+                        : ''}
                     </p>
                   </div>
-                  <StatusBadge status={video.status} />
+                  <StatusBadge status={video.is_published ? 'published' : 'draft'} />
                 </div>
                 <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-3 text-xs">
                   <span className="tabular-nums text-ink-muted">
                     {formatShortDate(video.created_at)}
                   </span>
                   <div className="flex items-center gap-4 font-semibold">
-                    {video.status === 'draft' && (
+                    {!video.is_published && (
                       <button
                         type="button"
                         onClick={() => handlePublishToggle(video)}
@@ -374,7 +424,7 @@ export function ContentView({ admin, openCreateSignal = 0, onNotify }: ContentVi
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="block text-sm font-medium text-ink">Category</label>
               <select
@@ -390,21 +440,11 @@ export function ContentView({ admin, openCreateSignal = 0, onNotify }: ContentVi
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-ink">Age group</label>
-              <input
-                type="text"
-                value={form.age_group ?? ''}
-                onChange={(e) => setForm((p) => ({ ...p, age_group: e.target.value }))}
-                placeholder="e.g., 8-11"
-                className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
               <label className="block text-sm font-medium text-ink">Duration</label>
               <input
                 type="text"
-                value={form.duration ?? ''}
-                onChange={(e) => setForm((p) => ({ ...p, duration: e.target.value }))}
+                value={form.durationText}
+                onChange={(e) => setForm((p) => ({ ...p, durationText: e.target.value }))}
                 placeholder="e.g., 08:42"
                 className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
               />
@@ -425,7 +465,7 @@ export function ContentView({ admin, openCreateSignal = 0, onNotify }: ContentVi
             label="Thumbnail image"
             value={form.thumbnail_url ?? ''}
             onChange={(url) => setForm((p) => ({ ...p, thumbnail_url: url }))}
-            bucket="images"
+            bucket="videoThumbnails"
             folder="video-thumbnails"
             accept="image/*"
           />

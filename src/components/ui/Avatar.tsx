@@ -33,10 +33,17 @@ function resolveAvatarUrl(raw?: string | null): string | null {
     return `https:${trimmed}`;
   }
 
-  // Relative Supabase Storage object path (e.g. "avatars/<uid>/photo.png")
+  // Relative Supabase Storage object path (e.g. "<uid>/photo.png" or legacy "avatars/<uid>/photo.png")
   if (!supabase) return null;
-  const cleanPath = trimmed.replace(/^\/+/, '');
-  const { data } = supabase.storage.from(SUPABASE_BUCKETS.images).getPublicUrl(cleanPath);
+  const bucketName = SUPABASE_BUCKETS.images;
+  let cleanPath = trimmed.replace(/^\/+/, '');
+  if (cleanPath.startsWith(`${bucketName}/`)) {
+    cleanPath = cleanPath.slice(bucketName.length + 1);
+  } else if (bucketName === 'avatars' && cleanPath.startsWith('avatars/')) {
+    cleanPath = cleanPath.slice('avatars/'.length);
+  }
+  if (!cleanPath) return null;
+  const { data } = supabase.storage.from(bucketName).getPublicUrl(cleanPath);
   return data.publicUrl || null;
 }
 

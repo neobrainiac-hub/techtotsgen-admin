@@ -74,7 +74,7 @@ export function SettingsView({
     setAvatarError(null);
     setAvatarBusy(true);
     try {
-      const result = await uploadToSupabaseStorage('images', `avatars/${admin.id}`, file);
+      const result = await uploadToSupabaseStorage('images', admin.id, file);
       await updateAdminAvatar(admin.id, result.url);
       onAdminUpdated({ ...admin, avatar_url: result.url });
       onNotify('Profile image updated.', 'success');

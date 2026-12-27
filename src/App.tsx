@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { AccessDenied } from './components/auth/AccessDenied';
 import { SignInPage } from './components/auth/SignInPage';
@@ -75,6 +75,7 @@ export default function App() {
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const [contentUploadSignal, setContentUploadSignal] = useState(0);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const mainRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     applyTheme(theme);
@@ -103,6 +104,7 @@ export default function App() {
           window.history.pushState({ section }, '', nextHash);
         }
       }
+      mainRef.current?.scrollTo({ top: 0, behavior: 'auto' });
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, []);
@@ -269,7 +271,12 @@ export default function App() {
   const admin = auth.profile;
 
   return (
-    <div className="ttg-glass-backdrop min-h-screen text-ink">
+    <div className="fixed inset-0 flex flex-col overflow-hidden text-ink">
+      {/* Atmospheric fixed backdrop layer (keeps isolation away from modals & bottom nav) */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10">
+        <div className="ttg-glass-backdrop h-full w-full" />
+      </div>
+
       {/* Desktop sidebar — frosted transparent glass */}
       <Sidebar
         activeSection={activeSection}
@@ -279,7 +286,7 @@ export default function App() {
         onSignOut={handleSignOut}
       />
 
-      <div className="flex min-h-screen flex-col lg:pl-60">
+      <div className="flex min-h-0 flex-1 flex-col lg:pl-60">
         <Header
           activeSection={activeSection}
           admin={admin}
@@ -289,8 +296,9 @@ export default function App() {
           onNavigate={navigate}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-[calc(6.25rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:py-7 lg:pb-8">
-          <div key={activeSection} className="ttg-view-enter">
+        <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+          <div className="mx-auto w-full max-w-7xl px-4 pt-5 pb-[calc(6.25rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:py-7 lg:pb-8">
+            <div key={activeSection} className="ttg-view-enter">
             {activeSection === 'overview' && (
               <OverviewView
                 admin={admin}
@@ -362,11 +370,12 @@ export default function App() {
                 onSignOut={handleSignOut}
               />
             )}
+            </div>
           </div>
         </main>
       </div>
 
-      {/* Fixed premium bottom navigation bar on mobile */}
+      {/* Pinned bottom navigation bar on mobile */}
       <BottomNav
         activeSection={activeSection}
         onSelect={navigate}

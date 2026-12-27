@@ -25,6 +25,8 @@ export type AudienceType =
   | 'Challenge Participants';
 export type NotificationCategory =
   | 'New Video'
+  | 'New Learning Material'
+  | 'New Resource'
   | 'Challenge'
   | 'Event'
   | 'Learning Resource'
@@ -52,16 +54,16 @@ export interface AdminProfile {
 
 export interface VideoRecord {
   id: string;
+  creator_id: string | null;
   title: string;
-  description: string | null;
+  description: string;
   category: string;
-  age_group: string | null;
-  duration: string | null;
-  thumbnail_url: string | null;
   video_url: string;
-  status: ContentStatus;
+  thumbnail_url: string | null;
+  duration_seconds: number;
+  views_count: number;
+  is_published: boolean;
   created_at: string;
-  updated_at?: string;
 }
 
 export interface ChallengeRecord {
@@ -115,6 +117,7 @@ export interface AnnouncementRecord {
   published_at: string | null;
   created_at: string;
   updated_at?: string;
+  post_id: string | null;
 }
 
 export interface TrendingContentRecord {

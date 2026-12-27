@@ -4,6 +4,7 @@ import {
   deleteResource,
   fetchResources,
   saveResource,
+  type AutoNotificationResult,
   type ResourceInput,
 } from '../../lib/adminService';
 import { formatShortDate } from '../../lib/validators';
@@ -94,9 +95,23 @@ export function ResourcesView({ admin, onNotify }: ResourcesViewProps) {
     setFormError(null);
     setSaving(true);
     try {
-      await saveResource(form, editing?.id, admin.email);
+      let autoNotif: AutoNotificationResult | null = null;
+      await saveResource(form, editing?.id, admin.email, (result) => {
+        autoNotif = result;
+      });
       setModalOpen(false);
-      onNotify(editing ? 'Resource updated.' : 'Resource added to library.', 'success');
+      const baseMessage = editing ? 'Resource updated.' : 'Resource added to library.';
+      const result = autoNotif as AutoNotificationResult | null;
+      if (result?.warning) {
+        onNotify(`${baseMessage} Notification issue: ${result.warning}`, 'info');
+      } else if (result && result.sent > 0) {
+        onNotify(
+          `${baseMessage} Notified ${result.sent} ${result.sent === 1 ? 'user' : 'users'}.`,
+          'success'
+        );
+      } else {
+        onNotify(baseMessage, 'success');
+      }
       await load();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to save resource.');

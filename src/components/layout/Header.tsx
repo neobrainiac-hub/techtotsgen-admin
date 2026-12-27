@@ -44,7 +44,7 @@ export function Header({
   const badgeLabel = unreadNotificationCount > 99 ? '99+' : String(unreadNotificationCount);
 
   return (
-    <header className="ttg-glass-nav sticky top-0 z-20 flex h-14 items-center justify-between border-b px-4 sm:px-6 lg:h-16 lg:px-8">
+    <header className="ttg-glass-nav relative z-20 flex h-14 shrink-0 items-center justify-between border-b px-4 sm:px-6 lg:h-16 lg:px-8">
       <div className="flex items-center gap-2.5">
         {parentHub && (
           <button

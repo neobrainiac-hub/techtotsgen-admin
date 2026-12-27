@@ -317,10 +317,14 @@ export async function uploadToSupabaseStorage(
     const lower = rawMsg.toLowerCase();
     let hint = '';
     if (lower.includes('bucket not found')) {
-      const envName =
-        bucketKey === 'eventBanners'
-          ? 'VITE_SB_BUCKET_EVENT_BANNERS'
-          : `VITE_SB_BUCKET_${bucketKey.toUpperCase()}`;
+      const bucketEnvVars: Record<StorageBucketKey, string> = {
+        videos: 'VITE_SB_BUCKET_VIDEOS',
+        videoThumbnails: 'VITE_SB_BUCKET_VIDEO_THUMBNAILS',
+        images: 'VITE_SB_BUCKET_IMAGES',
+        resources: 'VITE_SB_BUCKET_RESOURCES',
+        eventBanners: 'VITE_SB_BUCKET_EVENT_BANNERS',
+      };
+      const envName = bucketEnvVars[bucketKey];
       hint = ` Create the public "${bucketName}" bucket in Supabase Storage (or set ${envName}).`;
     } else if (lower.includes('row-level security') || lower.includes('unauthorized') || lower.includes('403')) {
       hint = ` Check storage.objects INSERT policy on bucket "${bucketName}" and ensure public.is_platform_admin() returns true for this account.`;
