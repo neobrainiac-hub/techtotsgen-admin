@@ -40,7 +40,6 @@ export function SettingsView({
   const [settings, setSettings] = useState<AppSettingsRecord>({
     id: 'default',
     require_parent_consent: true,
-    enable_challenge_submissions: true,
     support_ticket_email_alerts: true,
   });
   const [loadingSettings, setLoadingSettings] = useState(true);
@@ -351,24 +350,6 @@ export function SettingsView({
                   checked={settings.require_parent_consent}
                   onChange={(e) =>
                     setSettings((p) => ({ ...p, require_parent_consent: e.target.checked }))
-                  }
-                  className="mt-1 h-4 w-4 shrink-0 rounded border-border accent-primary"
-                />
-              </label>
-
-              <label className="flex cursor-pointer items-start justify-between gap-4 py-3.5">
-                <div>
-                  <p className="text-sm font-semibold text-ink">Enable challenge submissions</p>
-                  <p className="mt-0.5 text-xs text-ink-muted">
-                    Allow learners to upload project videos to active challenges.
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  disabled={loadingSettings}
-                  checked={settings.enable_challenge_submissions}
-                  onChange={(e) =>
-                    setSettings((p) => ({ ...p, enable_challenge_submissions: e.target.checked }))
                   }
                   className="mt-1 h-4 w-4 shrink-0 rounded border-border accent-primary"
                 />

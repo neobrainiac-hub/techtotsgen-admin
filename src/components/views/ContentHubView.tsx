@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, Flame, Megaphone, PlayCircle, ShieldAlert, Trophy } from 'lucide-react';
+import { BookOpen, ChevronRight, Flame, Megaphone, PlayCircle, ShieldAlert } from 'lucide-react';
 import type { NavSection } from '../../types/admin';
 
 interface ContentHubViewProps {
@@ -9,14 +9,8 @@ const HUB_ITEMS: Array<{
   id: NavSection;
   title: string;
   description: string;
-  icon: typeof Trophy;
+  icon: typeof BookOpen;
 }> = [
-  {
-    id: 'challenges',
-    title: 'Challenges',
-    description: 'Create learning sprints, banners, and participation dates.',
-    icon: Trophy,
-  },
   {
     id: 'resources',
     title: 'Learning Resources',

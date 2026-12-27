@@ -59,6 +59,18 @@ const STYLE_MAP: Record<string, { label: string; className: string }> = {
     label: 'PDF',
     className: 'bg-info-bg text-info-ink',
   },
+  guide: {
+    label: 'Guide',
+    className: 'bg-success-bg text-success-ink',
+  },
+  kit: {
+    label: 'Kit',
+    className: 'bg-warning-bg text-warning-ink',
+  },
+  deck: {
+    label: 'Deck',
+    className: 'bg-draft-bg text-draft-ink',
+  },
   document: {
     label: 'Document',
     className: 'bg-info-bg text-info-ink',

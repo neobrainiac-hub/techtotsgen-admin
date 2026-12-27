@@ -23,7 +23,6 @@ interface NotificationsViewProps {
 
 const CATEGORIES: NotificationCategory[] = [
   'New Video',
-  'Challenge',
   'Event',
   'Learning Resource',
   'Announcement',
@@ -35,7 +34,6 @@ const AUDIENCES: AudienceType[] = [
   'Students',
   'Parents',
   'Educators',
-  'Challenge Participants',
 ];
 
 export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
@@ -128,7 +126,7 @@ export function NotificationsView({ admin, onNotify }: NotificationsViewProps) {
       <section className="rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-card)] xl:col-span-5">
         <h2 className="text-xl font-bold text-ink">Send in-app notification</h2>
         <p className="mt-1 text-sm text-ink-muted">
-          Alert users about new videos, challenges, or events.
+          Alert users about new videos, resources, or events.
         </p>
 
         {formError && (

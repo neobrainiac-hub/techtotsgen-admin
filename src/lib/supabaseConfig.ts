@@ -5,11 +5,15 @@
  * overridden with VITE_SB_TABLE_* / VITE_SB_BUCKET_* environment variables to
  * match your existing Supabase project without changing UI code.
  */
+const configuredResourcesTable = import.meta.env.VITE_SB_TABLE_RESOURCES?.trim();
+
 export const SUPABASE_TABLES = {
   profiles: import.meta.env.VITE_SB_TABLE_PROFILES || 'profiles',
   videos: import.meta.env.VITE_SB_TABLE_VIDEOS || 'videos',
-  challenges: import.meta.env.VITE_SB_TABLE_CHALLENGES || 'challenges',
-  resources: import.meta.env.VITE_SB_TABLE_RESOURCES || 'learning_resources',
+  resources:
+    configuredResourcesTable && configuredResourcesTable !== 'learning_resources'
+      ? configuredResourcesTable
+      : 'resources',
   events: import.meta.env.VITE_SB_TABLE_EVENTS || 'events',
   announcements: import.meta.env.VITE_SB_TABLE_ANNOUNCEMENTS || 'announcements',
   trending: import.meta.env.VITE_SB_TABLE_TRENDING || 'trending_content',

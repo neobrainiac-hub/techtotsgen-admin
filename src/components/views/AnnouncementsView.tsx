@@ -28,7 +28,6 @@ const AUDIENCES: AudienceType[] = [
   'Students',
   'Parents',
   'Educators',
-  'Challenge Participants',
 ];
 
 export function AnnouncementsView({ admin, onNotify }: AnnouncementsViewProps) {

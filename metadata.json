@@ -1,6 +1,6 @@
 {
   "name": "TechTotsGen Admin",
-  "description": "Administrator dashboard for managing TechTotsGen educational videos, challenges, learning resources, events, announcements, notifications, support tickets, users, and platform settings.",
+  "description": "Administrator dashboard for managing TechTotsGen educational videos, learning resources, events, announcements, notifications, support tickets, users, and platform settings.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

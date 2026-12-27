@@ -9,7 +9,6 @@ import { VALID_NAV_SECTIONS } from './components/layout/navItems';
 import { AdminLoadingScreen } from './components/ui/AdminLoadingScreen';
 import { ToastStack, type ToastItem } from './components/ui/Toast';
 import { AnnouncementsView } from './components/views/AnnouncementsView';
-import { ChallengesView } from './components/views/ChallengesView';
 import { ContentHubView } from './components/views/ContentHubView';
 import { ContentView } from './components/views/ContentView';
 import { EventsView } from './components/views/EventsView';
@@ -316,9 +315,6 @@ export default function App() {
                 openCreateSignal={contentUploadSignal}
                 onNotify={notify}
               />
-            )}
-            {activeSection === 'challenges' && (
-              <ChallengesView admin={admin} onNotify={notify} />
             )}
             {activeSection === 'resources' && (
               <ResourcesView admin={admin} onNotify={notify} />

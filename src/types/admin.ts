@@ -2,7 +2,6 @@ export type NavSection =
   | 'overview'
   | 'content-hub'
   | 'content'
-  | 'challenges'
   | 'resources'
   | 'events'
   | 'announcements'
@@ -15,19 +14,16 @@ export type NavSection =
   | 'more';
 
 export type ContentStatus = 'draft' | 'published';
-export type ChallengeStatus = 'draft' | 'active' | 'upcoming' | 'closed';
-export type ResourceType = 'pdf' | 'document' | 'link';
+export type ResourceFormat = 'pdf' | 'guide' | 'kit' | 'deck';
 export type AudienceType =
   | 'All users'
   | 'Students'
   | 'Parents'
-  | 'Educators'
-  | 'Challenge Participants';
+  | 'Educators';
 export type NotificationCategory =
   | 'New Video'
   | 'New Learning Material'
   | 'New Resource'
-  | 'Challenge'
   | 'Event'
   | 'Learning Resource'
   | 'Announcement'
@@ -66,31 +62,19 @@ export interface VideoRecord {
   created_at: string;
 }
 
-export interface ChallengeRecord {
-  id: string;
-  title: string;
-  description: string;
-  instructions: string | null;
-  banner_url: string | null;
-  start_date: string | null;
-  end_date: string | null;
-  participant_count: number;
-  status: ChallengeStatus;
-  created_at: string;
-  updated_at?: string;
-}
-
 export interface LearningResourceRecord {
   id: string;
+  author_id: string | null;
   title: string;
-  description: string | null;
+  summary: string;
   category: string;
-  resource_type: ResourceType;
-  file_url: string;
-  file_size: string | null;
-  status: ContentStatus;
+  format: ResourceFormat;
+  file_url: string | null;
+  age_group: string;
   created_at: string;
-  updated_at?: string;
+  format_detail: string;
+  author_label: string;
+  content_markdown: string;
 }
 
 export interface EventRecord {
@@ -211,7 +195,6 @@ export interface UserRecord {
 export interface AppSettingsRecord {
   id: string;
   require_parent_consent: boolean;
-  enable_challenge_submissions: boolean;
   support_ticket_email_alerts: boolean;
   updated_at?: string;
 }
@@ -229,8 +212,6 @@ export interface OverviewMetrics {
   newUsersThisWeek: number;
   publishedVideos: number;
   draftVideos: number;
-  activeChallenges: number;
-  challengeParticipants: number;
   upcomingEvents: number;
   nextEventDate: string | null;
   openTickets: number;

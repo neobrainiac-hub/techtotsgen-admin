@@ -15,7 +15,6 @@ interface HeaderProps {
 
 const PARENT_HUB_MAP: Partial<Record<NavSection, NavSection>> = {
   content: 'content-hub',
-  challenges: 'content-hub',
   resources: 'content-hub',
   announcements: 'content-hub',
   trending: 'content-hub',

@@ -5,7 +5,6 @@ import {
   FilePlus2,
   Headset,
   PlayCircle,
-  Trophy,
   Users,
   Video,
 } from 'lucide-react';
@@ -34,8 +33,6 @@ const DEFAULT_METRICS: OverviewMetrics = {
   newUsersThisWeek: 0,
   publishedVideos: 0,
   draftVideos: 0,
-  activeChallenges: 0,
-  challengeParticipants: 0,
   upcomingEvents: 0,
   nextEventDate: null,
   openTickets: 0,
@@ -110,8 +107,8 @@ export function OverviewView({
 
       {error && <ErrorBanner message={error} onRetry={load} />}
 
-      {/* KPI Row: 5 glass cards across on desktop, 2-col + full-width on mobile */}
-      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-5">
+      {/* KPI Row: 4 glass cards across on desktop, 2x2 grid on mobile */}
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-ink-muted">Registered users</span>
@@ -144,21 +141,6 @@ export function OverviewView({
 
         <div className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-ink-muted">Active challenges</span>
-            <span className="ttg-icon-badge h-8 w-8 shrink-0 rounded-xl">
-              <Trophy className="h-4 w-4" strokeWidth={1.85} />
-            </span>
-          </div>
-          <p className="tabular-nums mt-2 font-display text-2xl font-bold text-ink">
-            {loading ? '—' : metrics.activeChallenges.toLocaleString()}
-          </p>
-          <p className="tabular-nums mt-1 text-xs text-ink-muted">
-            {metrics.challengeParticipants.toLocaleString()} participants
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
-          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-ink-muted">Upcoming events</span>
             <span className="ttg-icon-badge h-8 w-8 shrink-0 rounded-xl">
               <Calendar className="h-4 w-4" strokeWidth={1.85} />
@@ -172,25 +154,17 @@ export function OverviewView({
           </p>
         </div>
 
-        <div className="col-span-2 flex items-center justify-between rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] lg:col-span-1 lg:block">
-          <div className="lg:flex lg:items-center lg:justify-between lg:gap-2">
+        <div className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-ink-muted">New support requests</span>
-            <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-warning/25 bg-warning-bg/70 text-warning backdrop-blur-md lg:inline-flex">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-warning/25 bg-warning-bg/70 text-warning backdrop-blur-md">
               <Headset className="h-4 w-4" strokeWidth={1.85} />
             </span>
           </div>
-          <p className="tabular-nums mt-0.5 text-xs text-ink-muted lg:hidden">
-            {metrics.openTickets} awaiting reply
+          <p className="tabular-nums mt-2 font-display text-2xl font-bold text-ink">
+            {loading ? '—' : awaitingReply}
           </p>
-          <div className="flex items-center gap-2.5 lg:mt-2 lg:block">
-            <p className="tabular-nums font-display text-2xl font-bold text-ink">
-              {loading ? '—' : awaitingReply}
-            </p>
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-warning/25 bg-warning-bg/70 text-warning backdrop-blur-md lg:hidden">
-              <Headset className="h-4 w-4" strokeWidth={1.85} />
-            </span>
-          </div>
-          <p className="tabular-nums mt-1 hidden text-xs text-ink-muted lg:block">
+          <p className="tabular-nums mt-1 text-xs text-ink-muted">
             {metrics.openTickets} awaiting reply
           </p>
         </div>
@@ -199,19 +173,13 @@ export function OverviewView({
       {/* Quick Actions */}
       <section className="space-y-3">
         <h3 className="text-base font-bold text-ink">Quick actions</h3>
-        <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-4">
           {[
             {
               title: 'Upload Video',
               subtitle: 'Add a new lesson',
               icon: Video,
               onClick: onQuickUploadVideo,
-            },
-            {
-              title: 'Create Challenge',
-              subtitle: 'Launch a sprint',
-              icon: Trophy,
-              onClick: () => onNavigate('challenges'),
             },
             {
               title: 'Add Resource',
@@ -264,7 +232,7 @@ export function OverviewView({
             <EmptyState
               icon={<PlayCircle className="h-5 w-5" />}
               title="No recent activity yet"
-              description="Actions like publishing videos, launching challenges, and resolving tickets appear here."
+              description="Actions like publishing videos, adding resources, and resolving tickets appear here."
             />
           ) : (
             <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]">

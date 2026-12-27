@@ -103,7 +103,7 @@ export function SignInPage({ onSignedIn }: SignInPageProps) {
       <div className="w-full max-w-[420px] rounded-2xl border border-border bg-surface p-7 shadow-[var(--shadow-card)] sm:p-8">
         <h1 className="text-2xl font-bold tracking-tight text-ink">Sign in to Admin</h1>
         <p className="mt-1.5 text-sm text-ink-muted">
-          Manage content, challenges, events, and support.
+          Manage content, events, and support.
         </p>
 
         {!isSupabaseConfigured && (

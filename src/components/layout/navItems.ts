@@ -9,7 +9,6 @@ import {
   PlaySquare,
   ShieldAlert,
   SlidersHorizontal,
-  Trophy,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -24,7 +23,6 @@ export interface NavItemConfig {
 export const NAV_ITEMS: NavItemConfig[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'content', label: 'Content', icon: PlaySquare },
-  { id: 'challenges', label: 'Challenges', icon: Trophy },
   { id: 'resources', label: 'Learning Resources', icon: BookOpenText },
   { id: 'events', label: 'Events', icon: CalendarDays },
   { id: 'announcements', label: 'Announcements', icon: Megaphone },
@@ -52,7 +50,6 @@ export const VALID_NAV_SECTIONS: NavSection[] = [
   'overview',
   'content-hub',
   'content',
-  'challenges',
   'resources',
   'events',
   'announcements',

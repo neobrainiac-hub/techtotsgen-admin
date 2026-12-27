@@ -4,8 +4,6 @@ import type {
   AnnouncementRecord,
   AppSettingsRecord,
   AudienceType,
-  ChallengeRecord,
-  ChallengeStatus,
   ContentStatus,
   EventRecord,
   LearningResourceRecord,
@@ -14,7 +12,7 @@ import type {
   OverviewMetrics,
   PostRecord,
   PostStatus,
-  ResourceType,
+  ResourceFormat,
   SupportTicketRecord,
   TicketStatus,
   TrendingContentRecord,
@@ -152,7 +150,6 @@ export async function fetchOverviewMetrics(): Promise<{
     usersWeek,
     videosPublished,
     videosDraft,
-    challengesActive,
     eventsUpcoming,
     nextEvent,
     ticketsOpenCount,
@@ -173,7 +170,6 @@ export async function fetchOverviewMetrics(): Promise<{
       .from(SUPABASE_TABLES.videos)
       .select('id', { count: 'exact', head: true })
       .eq('is_published', false),
-    client.from(SUPABASE_TABLES.challenges).select('participant_count').eq('status', 'active'),
     client
       .from(SUPABASE_TABLES.events)
       .select('id', { count: 'exact', head: true })
@@ -206,22 +202,12 @@ export async function fetchOverviewMetrics(): Promise<{
       .limit(4),
   ]);
 
-  const activeChallengeRows = (challengesActive.data ?? []) as Array<{
-    participant_count?: number | null;
-  }>;
-  const challengeParticipants = activeChallengeRows.reduce(
-    (sum, row) => sum + (Number(row.participant_count) || 0),
-    0
-  );
-
   return {
     metrics: {
       totalUsers: usersTotal.count ?? 0,
       newUsersThisWeek: usersWeek.count ?? 0,
       publishedVideos: videosPublished.count ?? 0,
       draftVideos: videosDraft.count ?? 0,
-      activeChallenges: activeChallengeRows.length,
-      challengeParticipants,
       upcomingEvents: eventsUpcoming.count ?? 0,
       nextEventDate: (nextEvent.data?.starts_at as string | undefined) ?? null,
       openTickets: ticketsOpenCount.count ?? 0,
@@ -425,185 +411,149 @@ export async function deleteVideo(id: string, title: string, actorEmail?: string
   await logActivity('Content', `Deleted video "${title}"`, actorEmail);
 }
 
-// ---------- Challenges ----------
-export async function fetchChallenges(): Promise<ChallengeRecord[]> {
-  const client = requireSupabase();
-  const { data, error } = await client
-    .from(SUPABASE_TABLES.challenges)
-    .select('*')
-    .order('created_at', { ascending: false });
-  if (error) throw toSupabaseError(error, `Could not load "${SUPABASE_TABLES.challenges}"`);
-  return (data ?? []) as ChallengeRecord[];
-}
-
-export interface ChallengeInput {
-  title: string;
-  description: string;
-  instructions?: string | null;
-  banner_url?: string | null;
-  start_date?: string | null;
-  end_date?: string | null;
-  status: ChallengeStatus;
-}
-
-export async function saveChallenge(
-  input: ChallengeInput,
-  id?: string,
-  actorEmail?: string | null
-): Promise<ChallengeRecord> {
-  const client = requireSupabase();
-  const payload = {
-    title: sanitizeText(input.title, 160),
-    description: sanitizeText(input.description, 1500),
-    instructions: sanitizeText(input.instructions, 4000) || null,
-    banner_url: normalizeUrlOrNull(input.banner_url),
-    start_date: input.start_date || null,
-    end_date: input.end_date || null,
-    status: input.status,
-    updated_at: new Date().toISOString(),
-  };
-
-  if (!payload.title || !payload.description) {
-    throw new Error('Challenge title and description are required.');
-  }
-
-  if (id) {
-    const { data, error } = await client
-      .from(SUPABASE_TABLES.challenges)
-      .update(payload)
-      .eq('id', id)
-      .select()
-      .single();
-    if (error) throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.challenges}"`);
-    await logActivity('Challenges', `Updated challenge "${payload.title}"`, actorEmail);
-    return data as ChallengeRecord;
-  }
-
-  const { data, error } = await client
-    .from(SUPABASE_TABLES.challenges)
-    .insert({ ...payload, participant_count: 0 })
-    .select()
-    .single();
-  if (error) throw toSupabaseError(error, `Could not create challenge in "${SUPABASE_TABLES.challenges}"`);
-  await logActivity('Challenges', `Created challenge "${payload.title}"`, actorEmail);
-  return data as ChallengeRecord;
-}
-
-export async function deleteChallenge(id: string, title: string, actorEmail?: string | null) {
-  const client = requireSupabase();
-  const { error } = await client.from(SUPABASE_TABLES.challenges).delete().eq('id', id);
-  if (error) throw toSupabaseError(error, `Could not delete from "${SUPABASE_TABLES.challenges}"`);
-  await logActivity('Challenges', `Deleted challenge "${title}"`, actorEmail);
-}
-
 // ---------- Learning Resources ----------
+const RESOURCE_COLUMNS =
+  'id, author_id, title, summary, category, format, file_url, age_group, created_at, format_detail, author_label, content_markdown';
+
+const VALID_RESOURCE_FORMATS: readonly ResourceFormat[] = ['pdf', 'guide', 'kit', 'deck'];
+
+function normalizeResourceFormat(raw: unknown): ResourceFormat {
+  const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  return (VALID_RESOURCE_FORMATS as readonly string[]).includes(value)
+    ? (value as ResourceFormat)
+    : 'guide';
+}
+
+function normalizeResourceRow(row: Record<string, unknown>): LearningResourceRecord {
+  return {
+    id: String(row.id ?? ''),
+    author_id:
+      typeof row.author_id === 'string' && row.author_id.trim() ? row.author_id.trim() : null,
+    title: typeof row.title === 'string' ? row.title : 'Untitled resource',
+    summary: typeof row.summary === 'string' ? row.summary : '',
+    category:
+      typeof row.category === 'string' && row.category.trim() ? row.category.trim() : 'stem',
+    format: normalizeResourceFormat(row.format),
+    file_url: typeof row.file_url === 'string' && row.file_url.trim() ? row.file_url.trim() : null,
+    age_group:
+      typeof row.age_group === 'string' && row.age_group.trim() ? row.age_group.trim() : 'all',
+    created_at: typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
+    format_detail: typeof row.format_detail === 'string' ? row.format_detail : '',
+    author_label: typeof row.author_label === 'string' ? row.author_label : '',
+    content_markdown: typeof row.content_markdown === 'string' ? row.content_markdown : '',
+  };
+}
+
 export async function fetchResources(): Promise<LearningResourceRecord[]> {
   const client = requireSupabase();
   const { data, error } = await client
     .from(SUPABASE_TABLES.resources)
-    .select('*')
+    .select(RESOURCE_COLUMNS)
     .order('created_at', { ascending: false });
   if (error) throw toSupabaseError(error, `Could not load "${SUPABASE_TABLES.resources}"`);
-  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => {
-    const rawType = typeof row.resource_type === 'string' ? row.resource_type.trim().toLowerCase() : '';
-    const resourceType: ResourceType =
-      rawType === 'pdf' || rawType === 'document' || rawType === 'link' ? rawType : 'link';
-    const rawStatus = typeof row.status === 'string' ? row.status.trim().toLowerCase() : '';
-    return {
-      ...(row as unknown as LearningResourceRecord),
-      resource_type: resourceType,
-      status: rawStatus === 'draft' ? 'draft' : 'published',
-    };
-  });
+  return ((data ?? []) as Array<Record<string, unknown>>).map(normalizeResourceRow);
 }
 
 export interface ResourceInput {
   title: string;
-  description?: string | null;
+  summary?: string | null;
   category: string;
-  resource_type: ResourceType;
-  file_url: string;
-  file_size?: string | null;
-  status: ContentStatus;
+  format: ResourceFormat;
+  file_url?: string | null;
+  age_group?: string | null;
+  format_detail?: string | null;
+  author_label?: string | null;
+  content_markdown?: string | null;
+}
+
+export interface ResourceActor {
+  id?: string | null;
+  email?: string | null;
+  display_name?: string | null;
 }
 
 export async function saveResource(
   input: ResourceInput,
   id?: string,
-  actorEmail?: string | null,
+  actor?: ResourceActor | null,
   onAutoNotify?: (result: AutoNotificationResult) => void
 ): Promise<LearningResourceRecord> {
   const client = requireSupabase();
-  const payload = {
-    title: sanitizeText(input.title, 160),
-    description: sanitizeText(input.description, 1500) || null,
-    category: sanitizeText(input.category, 80),
-    resource_type: input.resource_type,
-    file_url: requireValidUrl(input.file_url, 'Resource file or link URL'),
-    file_size: sanitizeText(input.file_size, 32) || null,
-    status: input.status,
-    updated_at: new Date().toISOString(),
-  };
+  const rawFormat = String(input.format ?? '').trim().toLowerCase();
+  if (!(VALID_RESOURCE_FORMATS as readonly string[]).includes(rawFormat)) {
+    throw new Error('Resource format must be one of: pdf, guide, kit, or deck.');
+  }
+  const format = rawFormat as ResourceFormat;
 
-  if (!payload.title) throw new Error('Resource title is required.');
+  const title = sanitizeText(input.title, 160);
+  if (!title) throw new Error('Resource title is required.');
 
-  const notifyForResource = async (saved: LearningResourceRecord) => {
-    const isMaterial = saved.resource_type === 'pdf' || saved.resource_type === 'document';
-    const type: NotificationCategory = isMaterial ? 'New Learning Material' : 'New Resource';
-    const prefix = isMaterial ? 'New learning material' : 'New resource';
-    const detail = saved.category
-      ? `Available now in ${saved.category}.`
-      : 'Check it out in TechTotsGen.';
-    const notifResult = await sendAutoPublishNotification({
-      actorEmail,
-      type,
-      title: `${prefix}: ${saved.title}`,
-      message: detail,
-      audience: 'All users',
-      referenceUrl: saved.file_url,
-    });
-    onAutoNotify?.(notifResult);
+  const resolvedAuthorLabel =
+    sanitizeText(input.author_label, 120) ||
+    sanitizeText(actor?.display_name || actor?.email, 120) ||
+    '';
+
+  const basePayload = {
+    title,
+    summary: sanitizeText(input.summary, 1500),
+    category: sanitizeText(input.category, 80) || 'stem',
+    format,
+    file_url: normalizeUrlOrNull(input.file_url),
+    age_group: sanitizeText(input.age_group, 80) || 'all',
+    format_detail: sanitizeText(input.format_detail, 120),
+    author_label: resolvedAuthorLabel,
+    content_markdown: (input.content_markdown ?? '').trim().slice(0, 20000),
   };
 
   if (id) {
-    const { data: existingRow } = await client
-      .from(SUPABASE_TABLES.resources)
-      .select('status')
-      .eq('id', id)
-      .maybeSingle();
-    const prevStatus =
-      typeof existingRow?.status === 'string' ? existingRow.status.trim().toLowerCase() : '';
-    const wasPublished = prevStatus === 'published';
-
     const { data, error } = await client
       .from(SUPABASE_TABLES.resources)
-      .update(payload)
+      .update(basePayload)
       .eq('id', id)
-      .select()
+      .select(RESOURCE_COLUMNS)
       .single();
     if (error) throw toSupabaseError(error, `Could not update "${SUPABASE_TABLES.resources}"`);
-    const saved = data as LearningResourceRecord;
-    await logActivity('Learning Resources', `Updated resource "${payload.title}"`, actorEmail);
-
-    if (!wasPublished && saved.status === 'published') {
-      await notifyForResource(saved);
-    }
-
+    const saved = normalizeResourceRow(data as Record<string, unknown>);
+    await logActivity('Learning Resources', `Updated resource "${saved.title}"`, actor?.email);
     return saved;
+  }
+
+  let authorId = actor?.id?.trim() || null;
+  if (!authorId) {
+    const { data: userData, error: userError } = await client.auth.getUser();
+    if (userError || !userData?.user?.id) {
+      throw new Error('Unable to determine the authenticated administrator ID.');
+    }
+    authorId = userData.user.id;
   }
 
   const { data, error } = await client
     .from(SUPABASE_TABLES.resources)
-    .insert(payload)
-    .select()
+    .insert({ ...basePayload, author_id: authorId })
+    .select(RESOURCE_COLUMNS)
     .single();
-  if (error) throw toSupabaseError(error, `Could not create resource in "${SUPABASE_TABLES.resources}"`);
-  const saved = data as LearningResourceRecord;
-  await logActivity('Learning Resources', `Added resource "${payload.title}"`, actorEmail);
-
-  if (saved.status === 'published') {
-    await notifyForResource(saved);
+  if (error) {
+    throw toSupabaseError(error, `Could not create resource in "${SUPABASE_TABLES.resources}"`);
   }
+  const saved = normalizeResourceRow(data as Record<string, unknown>);
+  await logActivity('Learning Resources', `Added resource "${saved.title}"`, actor?.email);
+
+  const isMaterial = saved.format === 'pdf' || saved.format === 'guide';
+  const type: NotificationCategory = isMaterial ? 'New Learning Material' : 'New Resource';
+  const prefix = isMaterial ? 'New learning material' : 'New resource';
+  const detail = saved.category
+    ? `Available now in ${saved.category}.`
+    : 'Check it out in TechTotsGen.';
+  const notifResult = await sendAutoPublishNotification({
+    actorId: authorId,
+    actorEmail: actor?.email,
+    type,
+    title: `${prefix}: ${saved.title}`,
+    message: detail,
+    audience: 'All users',
+    referenceUrl: saved.file_url,
+  });
+  onAutoNotify?.(notifResult);
 
   return saved;
 }
@@ -1582,7 +1532,7 @@ export interface AutoNotificationResult {
 }
 
 function matchesNotificationAudience(primaryRole: string | null, audience: AudienceType): boolean {
-  if (audience === 'All users' || audience === 'Challenge Participants') return true;
+  if (audience === 'All users') return true;
   const role = (primaryRole ?? '').toLowerCase();
   if (audience === 'Students') {
     return role.includes('student') || role.includes('kid') || role.includes('learner');
@@ -2149,7 +2099,6 @@ export async function fetchAppSettings(): Promise<AppSettingsRecord> {
     return {
       id: 'default',
       require_parent_consent: true,
-      enable_challenge_submissions: true,
       support_ticket_email_alerts: true,
     };
   }
@@ -2164,7 +2113,6 @@ export async function saveAppSettings(
   const payload = {
     id: settings.id || 'default',
     require_parent_consent: Boolean(settings.require_parent_consent),
-    enable_challenge_submissions: Boolean(settings.enable_challenge_submissions),
     support_ticket_email_alerts: Boolean(settings.support_ticket_email_alerts),
     updated_at: new Date().toISOString(),
   };

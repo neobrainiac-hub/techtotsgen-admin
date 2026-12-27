@@ -11,7 +11,6 @@ interface BottomNavProps {
 const CONTENT_SECTIONS: NavSection[] = [
   'content-hub',
   'content',
-  'challenges',
   'resources',
   'announcements',
   'trending',
